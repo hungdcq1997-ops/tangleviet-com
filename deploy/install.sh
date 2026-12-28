@@ -37,6 +37,7 @@ install -d -o $NAME -g $NAME -m 700 "$DATA"
 if [ ! -e "$DATA/tangleviet.db" ]; then
   cp -R "$APP/database/uploads" "$DATA/"
   cp "$APP/database/tangleviet.db" "$DATA/tangleviet.db"
+  chmod 600 "$DATA/tangleviet.db"
   chown -R $NAME:$NAME "$DATA"
 fi
 
@@ -48,9 +49,20 @@ install -m 644 "$APP/deploy/$NAME.service" /etc/systemd/system/$NAME.service
 systemctl daemon-reload
 systemctl enable --quiet $NAME
 systemctl restart $NAME
+expected=200
+if grep -Eq '^[[:space:]]*SITE_PASSWORD=.+' "$ENV_FILE"; then
+  expected=401
+fi
 for _ in 1 2 3 4 5 6 7 8 9 10; do
-  # 401 is right: the site is up and asks for its password.
-  [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/ || true)" = 401 ] && { echo "Running on 127.0.0.1:$PORT. Password: $ENV_FILE"; exit 0; }
+  code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/" || true)
+  if [ "$code" = "$expected" ]; then
+    if [ "$expected" = 401 ]; then
+      echo "Running on 127.0.0.1:$PORT (password-protected). Password: $ENV_FILE"
+    else
+      echo "Running on 127.0.0.1:$PORT (public; noindex unless SITE_LIVE=1)."
+    fi
+    exit 0
+  fi
   sleep 1
 done
 journalctl -u $NAME -n 30 --no-pager; exit 1

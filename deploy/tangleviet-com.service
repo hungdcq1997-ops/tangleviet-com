@@ -24,7 +24,7 @@ PrivateTmp=true
 PrivateDevices=true
 NoNewPrivileges=true
 CapabilityBoundingSet=
-InaccessiblePaths=-/var/lib/mysql -/var/lib/mariadb -/var/lib/postgresql -/var/lib/pgsql -/var/lib/mongodb -/var/lib/redis -/var/www -/run/mysqld -/run/postgresql -/run/docker.sock
+InaccessiblePaths=-/var/data -/var/lib/mysql -/var/lib/mariadb -/var/lib/postgresql -/var/lib/pgsql -/var/lib/mongodb -/var/lib/redis -/var/www -/run/mysqld -/run/postgresql -/run/docker.sock
 MemoryMax=512M
 CPUQuota=100%
 
