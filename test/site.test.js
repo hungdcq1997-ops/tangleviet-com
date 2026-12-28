@@ -8,6 +8,7 @@ const { openDb, backup, listBackups } = require('../server/db');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tlv-test-'));
 let server, base, admin, editor;
+const NESTED = 'dich-vu-them/dich-vu-cho-thue-giuong-benh-tai-nha';
 
 async function call(method, url, { cookie, body, origin } = {}) {
   const r = await fetch(base + url, {
@@ -32,6 +33,10 @@ before(async () => {
   assert.equal((await call('POST', '/api/auth/setup', { body: { username: 'ke-gian', password: 'mat-khau-dai-2' } })).status, 403);
   assert.equal((await call('POST', '/api/cms/users', { cookie: admin, body: { username: 'bien-tap', password: 'mat-khau-dai-3', role: 'editor' } })).status, 201);
   editor = (await call('POST', '/api/auth/login', { body: { username: 'bien-tap', password: 'mat-khau-dai-3' } })).cookie;
+  // Pages this copy does not ship: the news list, and one in a folder with a background picture.
+  for (const [slug, title, style] of [['tin-tuc', 'Tin tức', ''], [NESTED, 'Trang mẫu', ` style="background-image:url('/img/home/nut-zalo-oa.webp')"`]]) {
+    assert.equal((await call('POST', '/api/cms/pages', { cookie: admin, body: { title, slug, content_html: `<section${style}><h1>${title}</h1><ul class="news"></ul></section>` } })).status, 201);
+  }
 });
 after(() => { server.closeAllConnections(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
@@ -59,12 +64,15 @@ test('visitors get the pages, redirects and a real 404', async () => {
   assert.match(missing.text, /href="\/tin-tuc\/"/, 'the menu stays');
 });
 
-test('every page in the menu opens, and its pictures, styles and scripts exist', async () => {
+test('every published page in the menu opens with its files; the rest say they are not available', async () => {
   const menu = (await call('GET', '/')).text.match(/<nav[\s\S]*?<\/nav>/)[0];
   const urls = ['/', '/gioi-thieu/', ...[...menu.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1])];
   assert.equal(new Set(urls).size, 23);
+  const published = (await call('GET', '/api/cms/pages', { cookie: admin })).json.pages.filter((p) => p.status === 'published').map((p) => (p.slug === 'trang-chu' ? '/' : `/${p.slug}/`));
+  assert.equal(urls.filter((url) => published.includes(url)).length, 8);
   for (const url of urls) {
     const { status, text } = await call('GET', url);
+    if (!published.includes(url)) { assert.equal(status, 404, url); assert.match(text, /chưa sẵn sàng/); continue; }
     assert.equal(status, 200, url);
     assert.equal(text.match(/<h1[ >]/g)?.length, 1, `one main heading: ${url}`);
     const files = new Set([...text.matchAll(/(?:src|href|data-zoom)="(\/(?:img|css|js|fonts)\/[^"]+)"/g)].map((m) => m[1]));
@@ -526,9 +534,10 @@ test('edit mode: a page and its HTML file follow each other, and nothing is lost
   let clock = Date.now() / 1000 + 10;
   const save = (text) => { fs.writeFileSync(file, text); clock += 5; fs.utimesSync(file, clock, clock); };
   try {
+    db.run("INSERT INTO cms_pages (slug, title, content_html) VALUES (?, 'Mẫu', '<p>mẫu</p>')", NESTED);
     const first = page(); let sync = htmlFiles(db, html); sync();
     assert.equal(fs.readFileSync(file, 'utf8'), first);
-    assert.ok(fs.existsSync(path.join(html, 'dich-vu-them/dich-vu-cho-thue-giuong-benh-tai-nha.html')));
+    assert.ok(fs.existsSync(path.join(html, `${NESTED}.html`)));
     save('<p>từ tệp</p><script>x()</script>'); sync();
     assert.equal(page(), '<p>từ tệp</p>'); assert.deepEqual(versions(), [first]);
     sync(); assert.match(fs.readFileSync(file, 'utf8'), /script/, 'the file being edited is not rewritten');

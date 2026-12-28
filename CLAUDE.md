@@ -22,6 +22,8 @@ Replaces the WordPress site at tangleviet.vn. Status: first local version (home 
 - `deploy/install.sh` installs and updates. The site has its own user, Node, port (8196, local only), data folder (`/var/lib/tangleviet-com`) and service, so other sites and databases on the server are not touched.
 - `database/` is used only when the server has no database yet. After that the server's copy is the real one; never overwrite it.
 
+- This public copy ships six pages: home, the 39, 49 and 69 triệu packages, about and contact. Other menu links show "Trang này chưa sẵn sàng" until their pages are added. Posts are listed only once a page `tin-tuc` with `<ul class="news">` exists.
+
 ## Run and test
 
 - `npm start`, then http://localhost:8096/ (admin: `/web-admin.html`). `npm test` runs the checks. No npm packages are needed.
