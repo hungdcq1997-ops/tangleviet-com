@@ -1,0 +1,17 @@
+/* The "Mã HTML" window, used by the admin and by the page builder. */
+.code-box { width: min(1000px, calc(100vw - 24px)); height: min(820px, calc(100dvh - 24px)); margin: auto; padding: 0; border: 0; border-radius: 16px; background: #fff; color: #14232e; font: 14px/1.5 Roboto, system-ui, sans-serif; }
+.code-box::backdrop { background: rgb(4 32 55 / .5); }
+.code-box form { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 20px; }
+.code-box h2 { font-size: 18px; }
+.code-box p { color: #5a6870; font-size: 13px; }
+.code-box div { display: flex; flex-wrap: wrap; gap: 8px; }
+.code-box textarea { flex: 1; min-height: 140px; padding: 12px; border: 1px solid #cfd2d3; border-radius: 10px; font: 13px/1.6 ui-monospace, monospace; color: inherit; resize: none; tab-size: 2; }
+.code-box :is(button, label) { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border: 1px solid #cfd2d3; border-radius: 99px; background: #fff; color: inherit; font: 500 14px/1 Roboto, system-ui, sans-serif; cursor: pointer; }
+.code-box :is(button, label):hover { background: #f2f2f0; }
+.code-box .main { margin-left: auto; border-color: #052037; background: #052037; color: #fff; }
+.code-box .main:hover { background: #14374f; }
+.code-box label input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.code-box label:focus-within, .code-box :is(button, textarea):focus-visible { outline: 2px solid #ff6d29; outline-offset: 2px; }
+.code-box ul { max-height: 110px; padding-left: 18px; overflow: auto; color: #92400e; font-size: 13px; }
+.code-box .code-error { color: #b91c1c; font-weight: 500; }
+@media (max-width: 640px) { .code-box textarea { font-size: 16px; } }

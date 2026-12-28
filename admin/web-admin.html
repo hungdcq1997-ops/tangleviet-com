@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <title>Quản trị | Tang Lễ Việt</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/admin/css/ux-builder.css">
+  <link rel="stylesheet" href="/admin/css/admin.css">
+  <link rel="stylesheet" href="/admin/css/code-box.css">
+</head>
+<body>
+  <header class="wp-topbar">
+    <button type="button" class="wp-btn icon" onclick="toggleWpDrawer()" aria-label="Mở menu"><i class="fa-solid fa-bars"></i></button>
+    <img src="/img/logo.webp" alt="Tang Lễ Việt" width="560" height="176">
+  </header>
+  <div class="wp-mobile-overlay" id="wpMobileOverlay" onclick="toggleWpDrawer(false)"></div>
+  <div class="wp-shell">
+    <aside class="wp-sidebar" id="wpSidebar">
+      <a href="/" target="_blank" class="brand" title="Xem website"><img src="/img/logo.webp" alt="Tang Lễ Việt" width="560" height="176"></a>
+      <button type="button" class="wp-nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')"><span class="wp-nav-left"><i class="fa-solid fa-gauge-high"></i> Tổng quan</span></button>
+      <button type="button" class="wp-nav-item" data-tab="enquiries" id="enquiryNav" hidden onclick="switchTab('enquiries')"><span class="wp-nav-left"><i class="fa-solid fa-phone-volume"></i> Yêu cầu tư vấn <span class="rm-badge" id="enquiryCount" style="background:var(--poor);" hidden></span></span></button>
+      <p class="nav-label">Nội dung</p>
+      <button type="button" class="wp-nav-item" data-tab="pages" onclick="switchTab('pages')"><span class="wp-nav-left"><i class="fa-solid fa-file-lines"></i> Trang</span></button>
+      <button type="button" class="wp-nav-item" data-tab="posts" onclick="switchTab('posts')"><span class="wp-nav-left"><i class="fa-solid fa-newspaper"></i> Bài viết</span></button>
+      <button type="button" class="wp-nav-item" data-tab="media" onclick="switchTab('media')"><span class="wp-nav-left"><i class="fa-solid fa-image"></i> Thư viện ảnh</span></button>
+      <a href="/ux-builder.html" class="wp-nav-item"><span class="wp-nav-left"><i class="fa-solid fa-pen-ruler"></i> Sửa giao diện</span></a>
+      <button type="button" class="wp-nav-item" data-tab="frame" onclick="switchTab('frame')"><span class="wp-nav-left"><i class="fa-solid fa-table-columns"></i> Menu và footer</span></button>
+      <p class="nav-label">Quản lý</p>
+      <button type="button" class="wp-nav-item" data-tab="sitemap" onclick="switchTab('sitemap')"><span class="wp-nav-left"><i class="fa-solid fa-sitemap"></i> Sơ đồ trang</span></button>
+      <button type="button" class="wp-nav-item" data-tab="redirections" data-admin onclick="switchTab('redirections')"><span class="wp-nav-left"><i class="fa-solid fa-arrows-turn-right"></i> Chuyển hướng</span></button>
+      <button type="button" class="wp-nav-item" data-tab="users" data-admin onclick="switchTab('users')"><span class="wp-nav-left"><i class="fa-solid fa-users-gear"></i> Tài khoản</span></button>
+      <button type="button" class="wp-nav-item" data-tab="speed" id="speedNav" hidden onclick="switchTab('speed')"><span class="wp-nav-left"><i class="fa-solid fa-stopwatch"></i> Tốc độ website</span></button>
+      <button type="button" class="wp-nav-item" data-tab="modules" data-admin onclick="switchTab('modules')"><span class="wp-nav-left"><i class="fa-solid fa-toggle-on"></i> Chức năng</span></button>
+      <div class="side-foot">
+        <button type="button" class="wp-nav-item me" title="Tài khoản của tôi" onclick="toggleWpDrawer(false); openProfile()"><span class="wp-nav-left"><span class="avatar" id="topUserInitial" aria-hidden="true"></span><span style="min-width:0;"><strong id="topUserName"></strong><small id="topUserRole"></small></span></span></button>
+        <a href="/login.html?logout=1" class="wp-nav-item"><span class="wp-nav-left"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</span></a>
+      </div>
+    </aside>
+    <main class="wp-main">
+      <section id="sec-dashboard" class="wp-section active">
+        <div class="wp-page-head">
+          <h1 class="wp-page-title">Tổng quan</h1>
+          <div class="actions">
+            <a href="/ux-builder.html" class="wp-btn wp-btn-primary"><i class="fa-solid fa-layer-group"></i> Sửa giao diện</a>
+            <a href="/" target="_blank" class="wp-btn"><i class="fa-solid fa-arrow-up-right-from-square"></i> Xem website</a>
+          </div>
+        </div>
+        <div id="enquiryNotice" role="status"></div>
+        <div class="kpi-grid" id="dashboardKpis"></div>
+        <div class="dash" id="dashboardCards"></div>
+      </section>
+      <section id="sec-media" class="wp-section">
+        <div class="wp-page-head">
+          <h1 class="wp-page-title">Thư viện hình ảnh
+            <label class="wp-btn wp-btn-primary" style="cursor:pointer;">
+              <i class="fa-solid fa-upload"></i> Tải tệp lên
+              <input type="file" id="mediaUploadInput" accept="image/*" class="sr" onchange="uploadMediaFile(this)">
+            </label>
+          </h1>
+        </div>
+        <form class="local-path" data-admin style="margin-bottom:12px;" onsubmit="event.preventDefault(); addLocalMedia($('mediaPath').value)"><input class="wp-input" id="mediaPath" required aria-label="Đường dẫn ảnh hoặc thư mục trên máy" placeholder="Hoặc dán đường dẫn ảnh, thư mục ảnh trên máy"><button class="wp-btn">Lấy ảnh</button></form>
+        <div class="list-bar"><div class="seg" id="mediaFilters"></div><input type="search" class="wp-input" id="searchMedia" placeholder="Tìm theo tên, mô tả, trang..." aria-label="Tìm ảnh" oninput="renderMediaGrid()"></div>
+        <p class="card-note" style="margin-bottom:16px;">Dưới mỗi ảnh là <strong>văn bản thay thế (Alt)</strong>: mô tả ngắn, đúng nội dung ảnh, để Google và người khiếm thị hiểu ảnh. Ảnh chỉ để trang trí có thể để trống. Tự động lưu khi bạn rời ô nhập. Bấm vào ảnh để sửa tiêu đề, chú thích và miêu tả.</p>
+        <div class="media-grid" id="mediaGrid"></div>
+      </section>
+      <section id="sec-pages" class="wp-section">
+        <div class="wp-page-head">
+          <h1 class="wp-page-title">Trang <button class="wp-btn" onclick="openPageModal(null)">Thêm Trang</button></h1>
+        </div>
+        <div class="list-bar"><div class="seg" id="pageFilters"></div><input type="search" class="wp-input" id="pageSearch" placeholder="Tìm trang..." aria-label="Tìm trang..." oninput="showListPage('page', 1)"></div>
+        <table class="wp-table">
+          <thead>
+            <tr>
+              <th>Tiêu đề trang</th>
+              <th class="hide-sm">Đường dẫn</th>
+              <th class="hide-sm" style="width:130px;">Người sửa</th>
+              <th style="width:140px;">Trạng thái</th>
+              <th style="width:190px;">Chi tiết SEO</th>
+            </tr>
+          </thead>
+          <tbody id="pagesTableBody"></tbody>
+        </table>
+        <div class="list-pager" id="pagePager"></div>
+      </section>
+      <section id="sec-posts" class="wp-section">
+        <div class="wp-page-head">
+          <h1 class="wp-page-title">Bài viết <button class="wp-btn" onclick="openPost(null)">Thêm bài viết</button> <button class="wp-btn" onclick="openImport()">Nhập từ Excel</button></h1>
+        </div>
+        <div class="list-bar"><div class="seg" id="postFilters"></div><input type="search" class="wp-input" id="postSearch" placeholder="Tìm bài viết..." aria-label="Tìm bài viết..." oninput="showListPage('post', 1)"></div>
+        <table class="wp-table">
+          <thead><tr><th>Tiêu đề</th><th class="hide-sm">Đường dẫn</th><th class="hide-sm" style="width:130px;">Người sửa</th><th style="width:120px;">Trạng thái</th><th style="width:170px;">Chi tiết SEO</th></tr></thead>
+          <tbody id="postsTableBody"></tbody>
+        </table>
+        <div class="list-pager" id="postPager"></div>
+      </section>
+      <section id="sec-import" class="wp-section">
+        <div class="wp-page-head"><h1 class="wp-page-title">Nhập bài viết từ Excel</h1></div>
+        <div class="import-sources">
+          <div class="wp-card"><div class="wp-card-header">1. Tệp Excel</div><div class="wp-card-body post-side">
+            <label class="wp-btn wp-btn-primary" style="cursor:pointer; justify-self:start;"><i class="fa-solid fa-file-excel"></i> Tải tệp Excel lên<input type="file" class="sr" accept=".xlsx" onchange="const f = this.files[0]; if (f) readDataUrl(f).then((dataUrl) => { this.value = ''; return readExcel({ dataUrl }); })"></label>
+            <form class="local-path" data-admin onsubmit="event.preventDefault(); readExcel({ path: $('importExcelPath').value })"><input class="wp-input" id="importExcelPath" required aria-label="Đường dẫn tệp Excel trên máy" placeholder="Hoặc dán đường dẫn tệp .xlsx trên máy"><button class="wp-btn">Đọc</button></form>
+            <p>Bắt buộc có cột <strong>Nội dung</strong>. Có thể thêm: Tiêu đề, Từ khóa, Tiêu đề Google, Mô tả, Đường dẫn, Media, Ngày đăng, Lịch đăng.</p>
+          </div></div>
+          <div class="wp-card"><div class="wp-card-header">2. Thư mục ảnh</div><div class="wp-card-body post-side">
+            <label class="wp-btn" style="cursor:pointer; justify-self:start;"><i class="fa-regular fa-folder-open"></i> Chọn thư mục ảnh<input type="file" class="sr" webkitdirectory onchange="pickImageFolder(this)"></label>
+            <form class="local-path" data-admin onsubmit="event.preventDefault(); readImageFolder($('importImagePath').value)"><input class="wp-input" id="importImagePath" required aria-label="Đường dẫn thư mục ảnh trên máy" placeholder="Hoặc dán đường dẫn thư mục trên máy"><button class="wp-btn">Đọc</button></form>
+            <p>Ảnh được ghép theo tên trong cột Media. Khi dùng đường dẫn tệp Excel, ảnh nằm cùng thư mục được tìm tự động.</p>
+          </div></div>
+        </div>
+        <div id="importResults" hidden>
+          <div class="import-bar"><p id="importSummary" role="status"></p>
+            <button type="button" class="wp-btn" id="importDraftBtn" onclick="runImport(false)">Nhập thành bản nháp</button>
+            <button type="button" class="wp-btn wp-btn-primary" id="importScheduleBtn" onclick="runImport(true)">Nhập và hẹn giờ đăng</button></div>
+          <div style="overflow-x:auto;"><table class="wp-table import-table">
+            <thead><tr><th style="width:36px;"><span class="sr">Chọn</span></th><th>Tiêu đề</th><th style="width:190px;">Từ khóa chính</th><th style="width:130px;">Ảnh</th><th style="width:205px;">Ngày giờ đăng</th><th style="width:95px;">Điểm SEO</th><th style="width:140px;">Kết quả</th></tr></thead>
+            <tbody id="importBody"></tbody>
+          </table></div>
+        </div>
+      </section>
+      <section id="sec-post-edit" class="wp-section">
+        <div class="wp-page-head">
+          <h1 class="wp-page-title"><span id="postHeading"></span> <button class="wp-btn" onclick="openPost(null)">Thêm bài viết</button></h1>
+        </div>
+        <div class="editor-grid">
+          <div style="min-width:0;">
+            <input class="wp-input" id="postTitle" maxlength="300" placeholder="Thêm tiêu đề" aria-label="Tiêu đề bài viết">
+            <label class="post-link">Đường dẫn: https://tangleviet.vn/<input class="wp-input" id="postSlug" placeholder="để trống: tự tạo từ tiêu đề"></label>
+            <div class="post-bar">
+              <button type="button" class="wp-btn" onclick="pickMedia(insertPostImage)" id="postAddImage"><i class="fa-regular fa-image"></i> Thêm ảnh</button>
+              <button type="button" class="wp-btn" onclick="openPostCode()"><i class="fa-solid fa-upload"></i> Tải mã lên</button>
+              <div class="seg" id="postTabs"><button type="button" id="postVisualTab" onclick="if (inCodeView()) setCodeView(false)">Trực quan</button><button type="button" id="postCodeTab" onclick="if (!inCodeView()) setCodeView(true)">Mã HTML</button></div>
+            </div>
+            <div class="wysiwyg-toolbar" id="postTools" role="toolbar" aria-label="Định dạng" onmousedown="if (event.target.closest('button')) event.preventDefault()">
+              <select id="postFormat" aria-label="Kiểu đoạn" onchange="edit('formatBlock', this.value)"><option value="p">Đoạn văn</option><option value="h2">Tiêu đề 2</option><option value="h3">Tiêu đề 3</option><option value="h4">Tiêu đề 4</option><option value="blockquote">Trích dẫn</option></select>
+              <button type="button" title="Đậm" aria-label="Đậm" onclick="edit('bold')"><i class="fa-solid fa-bold"></i></button>
+              <button type="button" title="Nghiêng" aria-label="Nghiêng" onclick="edit('italic')"><i class="fa-solid fa-italic"></i></button>
+              <button type="button" title="Gạch chân" aria-label="Gạch chân" onclick="edit('underline')"><i class="fa-solid fa-underline"></i></button>
+              <button type="button" title="Danh sách chấm" aria-label="Danh sách chấm" onclick="edit('insertUnorderedList')"><i class="fa-solid fa-list-ul"></i></button>
+              <button type="button" title="Danh sách số" aria-label="Danh sách số" onclick="edit('insertOrderedList')"><i class="fa-solid fa-list-ol"></i></button>
+              <button type="button" title="Liên kết" aria-label="Liên kết" onclick="openLinkForm()"><i class="fa-solid fa-link"></i></button>
+              <button type="button" title="Xóa định dạng" aria-label="Xóa định dạng" onclick="edit('removeFormat')"><i class="fa-solid fa-eraser"></i></button>
+              <button type="button" title="Hoàn tác" aria-label="Hoàn tác" onclick="edit('undo')"><i class="fa-solid fa-rotate-left"></i></button>
+              <button type="button" title="Làm lại" aria-label="Làm lại" onclick="edit('redo')"><i class="fa-solid fa-rotate-right"></i></button>
+            </div>
+            <div class="wysiwyg-editor" id="postBody" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung bài viết"></div>
+            <textarea class="wp-textarea" id="postCode" aria-label="Mã HTML của bài viết" spellcheck="false" hidden></textarea>
+            <p id="postWords" style="padding:6px 2px;"></p>
+          </div>
+          <div style="min-width:0;">
+            <div class="wp-card"><div class="wp-card-header">Đăng bài</div><div class="wp-card-body post-side">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="wp-btn" id="postDraftBtn" onclick="savePost('draft')"></button><button type="button" class="wp-btn" id="postViewBtn" onclick="viewPost()"></button></div>
+              <p>Trạng thái: <strong id="postStatus"></strong></p>
+              <div id="postSchedule" class="post-side"><label><strong>Ngày giờ đăng</strong><input type="datetime-local" class="wp-input" id="postWhen"></label><button type="button" class="wp-btn" id="postScheduleBtn" style="justify-self:start;" onclick="savePost('scheduled')"></button></div>
+              <p>Điểm SEO: <span id="postScore"></span></p>
+              <p id="postDate"></p>
+              <button type="button" class="link-btn" id="postHistoryBtn" onclick="openVersions(post.id)">Lịch sử chỉnh sửa</button>
+              <div style="display:flex; justify-content:space-between; align-items:center;"><button type="button" class="link-btn del" id="postTrashBtn" onclick="trashPost()">Bỏ vào thùng rác</button><button type="button" class="wp-btn wp-btn-primary" id="postPublishBtn" style="margin-left:auto;" onclick="savePost('published')"></button></div>
+            </div></div>
+            <div class="wp-card"><div class="wp-card-header">SEO</div><div class="wp-card-body post-side">
+              <label><strong>Từ khóa chính</strong><input class="wp-input" id="postKw" placeholder="Ví dụ: chi phí tang lễ"></label>
+              <label><strong>Tiêu đề trên Google</strong><input class="wp-input" id="postMeta" placeholder="Để trống: dùng tiêu đề bài viết"></label>
+              <label><strong>Mô tả trên Google</strong><textarea class="wp-textarea" id="postDesc" style="min-height:80px;"></textarea></label>
+              <div id="postSeo"></div>
+            </div></div>
+            <div class="wp-card"><div class="wp-card-header">Ảnh đại diện</div><div class="wp-card-body post-side">
+              <div id="postImage"></div>
+              <button type="button" class="wp-btn" id="postImageBtn" style="justify-self:start;" onclick="pickMedia(setPostImage)"></button>
+            </div></div>
+          </div>
+        </div>
+      </section>
+      <section id="sec-frame" class="wp-section frame-builder" aria-label="Sửa menu và footer">
+        <aside class="ux-sidebar" id="frameSidebar">
+          <div class="ux-top-header">
+            <button type="button" class="ux-icon-btn" title="Về trang quản trị" aria-label="Về trang quản trị" onclick="switchTab('dashboard')"><i class="fa-solid fa-xmark"></i></button>
+            <select class="ux-page-select" id="frameTab" aria-label="Phần đang sửa" onchange="showFrameTab(this.value)"><option value="menu">Menu</option><option value="footer">Footer</option></select>
+            <button type="button" class="ux-icon-btn" title="Mã HTML" aria-label="Mã HTML" onclick="openFrameCode()"><i class="fa-solid fa-code"></i></button>
+            <a href="/ux-builder.html" class="ux-icon-btn" title="Sửa giao diện trang" aria-label="Sửa giao diện trang"><i class="fa-solid fa-pen-ruler"></i></a>
+            <button type="button" class="ux-icon-btn" id="framePrevious" title="Xem bản đã xuất bản trước đó" aria-label="Xem bản đã xuất bản trước đó" onclick="previousFrame()"><i class="fa-solid fa-clock-rotate-left"></i></button>
+          </div>
+          <div class="ux-sidebar-body" id="frameBody"></div>
+          <div class="ux-footer"><button type="button" class="ux-btn-update" id="frameSave" onclick="saveFrame()"><i class="fa-solid fa-cloud-arrow-up"></i> Xuất bản</button></div>
+        </aside>
+        <button type="button" class="ux-collapse-handle" onclick="toggleFrameSidebar()" title="Thu gọn / Mở rộng thanh công cụ" aria-label="Thu gọn hoặc mở rộng thanh công cụ"><i class="fa-solid fa-chevron-left"></i></button>
+        <div class="ux-canvas-area" id="frameCanvas"><iframe id="framePreview" title="Website đang sửa" sandbox="allow-same-origin"></iframe></div>
+        <div class="ux-float-bar">
+          <button type="button" class="ux-float-btn" id="frameUndo" onclick="stepFrame(-1)" title="Hoàn tác" aria-label="Hoàn tác"><i class="fa-solid fa-rotate-left"></i></button>
+          <button type="button" class="ux-float-btn" id="frameRedo" onclick="stepFrame(1)" title="Làm lại" aria-label="Làm lại"><i class="fa-solid fa-rotate-right"></i></button>
+          <div class="ux-float-sep"></div>
+          <button type="button" class="ux-float-btn" data-size="390" onclick="setFrameSize(390)" title="Điện thoại" aria-label="Điện thoại"><i class="fa-solid fa-mobile-screen"></i></button>
+          <button type="button" class="ux-float-btn" data-size="768" onclick="setFrameSize(768)" title="Máy tính bảng" aria-label="Máy tính bảng"><i class="fa-solid fa-tablet-screen-button"></i></button>
+          <button type="button" class="ux-float-btn" data-size="1360" onclick="setFrameSize(1360)" title="Máy tính" aria-label="Máy tính"><i class="fa-solid fa-desktop"></i></button>
+        </div>
+        <datalist id="framePages"></datalist>
+      </section>
+      <section id="sec-sitemap" class="wp-section">
+        <div class="wp-page-head">
+          <h1 class="wp-page-title">Sơ đồ trang <button type="button" class="wp-btn" onclick="openEntry(null)"><i class="fa-solid fa-plus"></i> Thêm mục</button></h1>
+          <div class="actions"><button type="button" class="wp-btn" onclick="openSiteCode()"><i class="fa-solid fa-code"></i> Mã HTML</button>
+          <button type="button" class="wp-btn" id="siteUndo" onclick="undoSiteMap()" disabled><i class="fa-solid fa-rotate-left"></i> Hoàn tác</button></div>
+        </div>
+        <p id="siteMapSummary"></p>
+        <p class="card-note" style="margin-bottom:16px;">Kéo một dòng để đổi chỗ: thả vào giữa dòng khác để đặt nằm trong mục đó. Sơ đồ chỉ để sắp xếp. Muốn đổi menu trên website, hãy vào mục “Menu và footer”.</p>
+        <table class="wp-table">
+          <thead><tr><th>Trang</th><th>Đường dẫn</th><th style="width:130px;">Trạng thái</th><th style="width:190px;">Mở</th><th style="width:200px;">Thao tác</th></tr></thead>
+          <tbody id="siteMapBody"></tbody>
+        </table>
+        <div id="siteLoose" hidden>
+          <h2 class="sub-title">Trang chưa có trong sơ đồ</h2>
+          <table class="wp-table">
+            <thead><tr><th>Trang</th><th>Đường dẫn</th><th style="width:130px;">Trạng thái</th><th style="width:190px;">Mở</th><th style="width:200px;">Thao tác</th></tr></thead>
+            <tbody id="siteLooseBody"></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="sec-enquiries" class="wp-section">
+        <div class="wp-page-head"><h1 class="wp-page-title">Yêu cầu tư vấn</h1></div>
+        <p id="enquiryMailError" role="alert" style="margin-bottom:12px; color:var(--poor);"></p>
+        <div class="list-bar"><div class="seg" id="enquiryFilters"></div></div>
+        <table class="wp-table">
+          <thead><tr><th style="width:140px;">Thời gian</th><th>Khách hàng</th><th>Nội dung</th><th style="width:240px;">Xử lý</th></tr></thead>
+          <tbody id="enquiryBody"></tbody>
+        </table>
+      </section>
+      <section id="sec-speed" class="wp-section">
+        <div class="wp-page-head"><h1 class="wp-page-title">Tốc độ website</h1></div>
+        <p class="card-note" style="margin-bottom:12px;">Đo trên máy của khách trong 28 ngày qua. Mỗi số là mức mà 75% lượt xem đạt được hoặc tốt hơn, giống cách Google tính.</p>
+        <div class="list-bar"><div class="seg" id="speedFilters"></div></div>
+        <table class="wp-table">
+          <thead><tr><th>Trang</th><th>Hiện nội dung chính (LCP)</th><th>Phản hồi khi bấm (INP)</th><th>Trang bị xô lệch (CLS)</th></tr></thead>
+          <tbody id="speedBody"></tbody>
+        </table>
+      </section>
+      <section id="sec-modules" class="wp-section">
+        <div class="wp-page-head"><h1 class="wp-page-title">Chức năng</h1></div>
+        <div class="wp-card" style="max-width:680px;"><div class="wp-card-header">Yêu cầu tư vấn</div><div class="wp-card-body" id="enquirySettings"></div></div>
+        <div class="wp-card" style="max-width:680px;"><div class="wp-card-header">Tốc độ website</div><div class="wp-card-body" id="speedSettings"></div></div>
+      </section>
+      <section id="sec-users" class="wp-section">
+        <div class="wp-page-head">
+          <h1 class="wp-page-title">Tài khoản nhân viên</h1>
+          <button class="wp-btn wp-btn-primary" onclick="openUserModal(null)"><i class="fa-solid fa-user-plus"></i> Thêm tài khoản</button>
+        </div>
+        <table class="wp-table">
+          <thead><tr><th>Tên đăng nhập</th><th>Họ và tên</th><th>Email</th><th>Quyền</th><th style="width:150px;">Thao tác</th></tr></thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </section>
+      <section id="sec-redirections" class="wp-section">
+        <div class="wp-page-head">
+          <h1 class="wp-page-title">Chuyển hướng</h1>
+          <div class="actions">
+            <button class="wp-btn wp-btn-primary" onclick="openRedirModal()"><i class="fa-solid fa-plus"></i> Thêm chuyển hướng</button>
+          </div>
+        </div>
+        <table class="wp-table">
+          <thead><tr><th>Đường dẫn cũ</th><th>Chuyển tới</th><th style="width:90px;">Mã</th><th style="width:90px;">Lượt truy cập</th><th style="width:100px;">Xóa</th></tr></thead>
+          <tbody id="redirsTableBody"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+  <div id="genericModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="wp-card-header">
+        <span id="modalTitle">Chỉnh sửa</span>
+        <button class="wp-btn icon" aria-label="Đóng" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="wp-card-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="wpToast" role="status"></div>
+  
+<script src="/admin/js/seo-score.js"></script>
+<script src="/admin/js/safe-html.js"></script>
+<script src="/admin/js/code-box.js"></script>
+<script src="/admin/js/web-admin.js"></script>
+<script src="/admin/js/post-import.js"></script>
+<script src="/admin/js/site-structure.js"></script>
+<script src="/admin/js/frame-editor.js"></script>
+<script src="/admin/js/post-editor.js"></script>
+<script src="/admin/js/enquiries.js"></script>
+<script src="/admin/js/speed.js"></script>
+</body>
+</html>
+

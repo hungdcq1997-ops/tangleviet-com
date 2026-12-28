@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng nhập | Tang Lễ Việt</title>
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body class="login">
+<form id="form" method="post" hidden>
+  <img src="/img/logo.webp" alt="Tang Lễ Việt" width="560" height="176">
+  <h1 id="title">Đăng nhập quản trị</h1>
+  <p id="intro" hidden>Đây là lần chạy đầu tiên. Hãy tự đặt tên đăng nhập và mật khẩu (ít nhất 10 ký tự) cho Quản trị viên.</p>
+  <label>Tên đăng nhập <input class="wp-input" name="username" autocomplete="username" autocapitalize="none" required></label>
+  <label>Mật khẩu <input class="wp-input" name="password" type="password" autocomplete="current-password" required></label>
+  <label id="repeat" hidden>Nhập lại mật khẩu <input class="wp-input" name="password2" type="password" autocomplete="new-password"></label>
+  <p role="alert" id="error"></p>
+  <button id="submit" class="wp-btn wp-btn-primary">Đăng nhập</button>
+</form>
+<script src="/admin/js/login.js"></script>
+</body>
+</html>

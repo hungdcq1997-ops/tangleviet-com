@@ -1,0 +1,10 @@
+{
+  "name": "web-admin-hub",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js",
+    "edit": "EDIT_HTML=1 node server.js",
+    "test": "node --test"
+  }
+}

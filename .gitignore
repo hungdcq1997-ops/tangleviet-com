@@ -1,0 +1,23 @@
+# Secrets
+.env
+.env.*
+!.env.example
+config.json
+
+# Databases, customer data, uploads, backups
+*.db
+*.db-*
+*.sqlite*
+*.sql
+/uploads/
+backups/
+*.bak*
+*.zip
+
+node_modules/
+*.log
+.DS_Store
+
+# The starting content for the server, without accounts, sessions, enquiries or visits
+!/database/tangleviet.db
+!/database/uploads/

@@ -1,0 +1,32 @@
+[Unit]
+Description=tangleviet.com website and admin hub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=tangleviet-com
+Group=tangleviet-com
+WorkingDirectory=/opt/tangleviet-com/app
+Environment=NODE_ENV=production TRUST_PROXY=1 HOST=127.0.0.1 PORT=8196 DATA_DIR=/var/lib/tangleviet-com
+# Holds SITE_PASSWORD. Without this file the service does not start, so the test site is never open by accident.
+EnvironmentFile=/etc/tangleviet-com.env
+ExecStart=/opt/tangleviet-com/node/bin/node server.js
+Restart=on-failure
+RestartSec=5
+
+# Kept apart from the other sites and databases on the server: it can write only to its own data folder.
+StateDirectory=tangleviet-com
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+InaccessiblePaths=-/var/lib/mysql -/var/lib/mariadb -/var/lib/postgresql -/var/lib/pgsql -/var/lib/mongodb -/var/lib/redis -/var/www -/run/mysqld -/run/postgresql -/run/docker.sock
+MemoryMax=512M
+CPUQuota=100%
+
+[Install]
+WantedBy=multi-user.target

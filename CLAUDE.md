@@ -1,0 +1,69 @@
+# Tang Lễ Việt website
+
+Replaces the WordPress site at tangleviet.vn. Status: first local version (home page, one package page, admin with login). Nothing is deployed.
+
+## Rules
+
+- Build only the approved pages; the rest wait for the user's page review.
+- Do not change tangleviet.vn, DNS or any live system without the user's explicit approval.
+- Never commit passwords or customer data. The one database allowed here is `database/tangleviet.db` (the user asked for it on 2026-12-28): website content only, with `admin_users`, `admin_sessions`, `enquiries` and `speed_visits` empty.
+- The user is non-technical: use plain language and exact steps.
+
+## Scope at launch
+
+- Browse and contact only. No cart, checkout or customer accounts.
+- Old form entries and orders stay in a private backup; only active cases are imported.
+- The approved home page design is `../TLV Web/tangleviet-live/index.html`. Rebuild it cleanly; do not copy the WordPress markup.
+- Platform base: `../hoavieng-admin-web-handoff` (see `docs/adr/0001-build-on-the-hoa-vieng-admin-handoff.md`).
+
+## This repo and the server
+
+- `tangleviet-com` = the code of `web-admin-hub` (git remote `hub`) + starting content in `database/` + `deploy/`. Change the code in `web-admin-hub`, then merge it here.
+- `deploy/install.sh` installs and updates. The site has its own user, Node, port (8196, local only), data folder (`/var/lib/tangleviet-com`) and service, so other sites and databases on the server are not touched.
+- `database/` is used only when the server has no database yet. After that the server's copy is the real one; never overwrite it.
+
+## Run and test
+
+- `npm start`, then http://localhost:8096/ (admin: `/web-admin.html`). `npm test` runs the checks. No npm packages are needed.
+- Code and content are separate. This folder is code only. The database, uploaded images and backups are in `../web-admin-hub-data/` (or `DATA_DIR`), never in git. Never write content into the code folder.
+- To update: stop the server, replace or `git pull` this folder, `npm start`. A version that changes the database first saves `backups/before-update-….db`. Migrations may only add; never drop or rewrite stored content.
+- `public/img` holds pictures that ship with the design. Stored pages use them, so do not delete or rename any. Deleting one in the admin library only hides it (`cms_media_hidden`).
+- Page content lives in the database (`tangleviet.db`). `site/pages/` only fills a new database and serves "restore original".
+- `npm run edit` starts the hub in edit mode (`server/html-files.js`): each page is also a file in `html/` in the data folder. Saving the file or saving in the admin updates the other; replaced content stays in "Lịch sử". `npm start` separates them again. Posts are not included.
+- Posts (`type = 'post'` in `cms_pages`) are written in the admin under "Bài viết" and store only their text; `postBody` in `server/layout.js` adds the article around it. Published posts appear on `/tin-tuc/` by themselves.
+- The menu and footer are edited in the admin under "Menu và footer" and kept in the `cms_frame` table; `DEFAULT_FRAME` in `server/frame.js` is only used until the first save, so changing it later changes nothing on a site that has saved its own.
+- Every editor has a "Mã HTML" window (`admin/js/code-box.js`): paste code or upload a file. It only fills the editor; what the server accepts is still decided by `cleanHtml`, `cleanFrame` and `cleanSiteMap`.
+- Scheduled posts have `status = 'scheduled'` and `scheduled_at` in UTC; `publishDue` in `server/db.js` publishes them on the first request after that time.
+- "Nhập từ Excel" (`admin/js/post-import.js`) saves posts one by one through the normal API. Paths on this computer work for an Admin at the hub's own computer only, never with `NODE_ENV=production` or `TRUST_PROXY=1`.
+- Backups: the server writes one copy a day to `backups/` in the data folder (14 kept, plus `backups/uploads/`). To restore, stop the server, delete `tangleviet.db-wal` and `tangleviet.db-shm`, and copy the chosen backup over `tangleviet.db`. Never copy only `tangleviet.db` by hand: recent changes are in the `-wal` file.
+- Behind a proxy also set `TRUST_PROXY=1` (login lockout per visitor), and make sure the proxy adds `X-Forwarded-For` and keeps the `Host` header. Copy `backups/` to another machine.
+- Hosting panels (cPanel, DirectAdmin "Setup Node.js App") load the startup file instead of running it, so there the startup file is `app.js`, not `server.js`. On the test site set `NODE_ENV=production`, `TRUST_PROXY=1` and `SITE_PASSWORD` (one password for the whole site); never `SITE_LIVE`.
+- Before going live set `NODE_ENV=production` (secure cookies, no first-account screen) behind HTTPS, and `SITE_LIVE=1` (allows search engines). Create the first Admin before setting production.
+
+## Decided for the first version
+
+- Two access levels: Admin (everything) and Editor (pages and images only).
+- Enquiries (decided 2026-12-28): the module `server/enquiries.js` saves them and emails info.tangleviet@gmail.com. Admins only, deleted after 12 months, off until an Admin turns it on under "Chức năng". Off means nothing is saved and the forms ask visitors to call.
+- Website speed: the module `server/speed.js` collects LCP, INP and CLS from visitors' browsers with Google's web-vitals library (`public/js/web-vitals.js`, an unchanged copy). Admins only, no personal data, deleted after 90 days, off until an Admin turns it on. While off, pages do not load its scripts.
+- The Gmail app password is in `gmail-app-password.txt` in the data folder: never in git, the database or the backups. After restoring onto a new machine, enter it again.
+- Unused sections of the handoff admin are left out, not just hidden.
+
+## Undecided: ask, do not assume
+
+- Which pages to keep: `docs/page-review.md`
+- Whether coffin prices are shown
+- Server provider and who is responsible for it (location: Vietnam)
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in this repo's GitHub Issues. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels are used. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
