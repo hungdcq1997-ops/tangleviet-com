@@ -142,8 +142,8 @@ ${editing ? '' : `<script src="/js/site.js" defer></script>${measure ? '<script 
 }
 
 const notFound = (frame) => renderPage(frame, {
-  title: 'Không tìm thấy trang | Tang Lễ Việt',
-  body: `<section class="ivory"><div class="wrap center"><h1>Trang này chưa có</h1><p>Đường dẫn không đúng hoặc trang chưa được chuyển sang website mới.</p><p><a class="btn" href="/">Về Trang chủ</a></p></div></section>`,
+  title: 'Trang chưa sẵn sàng | Tang Lễ Việt',
+  body: `<section class="ivory"><div class="wrap center"><h1>Trang này chưa sẵn sàng</h1><p>Nội dung đang được cập nhật. Quý khách cần tư vấn, vui lòng gọi <a href="tel:${esc(frame.hotline.replace(/[^\d+]/g, ''))}">${esc(frame.hotline)}</a>.</p><p><a class="btn" href="/">Về Trang chủ</a></p></div></section>`,
 });
 
 const sitemap = (pages) => `<?xml version="1.0" encoding="UTF-8"?>

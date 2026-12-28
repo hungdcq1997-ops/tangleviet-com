@@ -53,7 +53,10 @@ test('visitors get the pages, redirects and a real 404', async () => {
   assert.equal((await call('GET', '/goi-tang-le-tieu-chuan-39-trieu/')).status, 200);
   assert.equal((await call('GET', '/goi-tang-le-tieu-chuan-39-trieu')).headers.get('location'), '/goi-tang-le-tieu-chuan-39-trieu/');
   assert.equal((await call('GET', '/trang-chu/')).headers.get('location'), '/');
-  assert.equal((await call('GET', '/khong-co/')).status, 404);
+  const missing = await call('GET', '/khong-co/');
+  assert.equal(missing.status, 404);
+  assert.match(missing.text, /chưa sẵn sàng[\s\S]*tel:0868037040/);
+  assert.match(missing.text, /href="\/tin-tuc\/"/, 'the menu stays');
 });
 
 test('every page in the menu opens, and its pictures, styles and scripts exist', async () => {
