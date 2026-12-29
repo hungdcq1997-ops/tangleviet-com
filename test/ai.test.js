@@ -38,28 +38,58 @@ test('only Admins manage the key; without a valid key everything is closed', asy
   for (const headers of [{}, { 'x-ai-key': 'tlv-ai-sai' }, { cookie: admin }]) assert.equal((await call('GET', '/api/ai/pages', undefined, headers)).status, 401);
 });
 
-test('the AI reaches nothing but pages and pictures', async () => {
-  for (const url of ['/api/cms/pages', '/api/cms/users', '/api/enquiries', '/api/speed']) assert.equal((await call('GET', url, undefined, { 'x-ai-key': key })).status, 401, url);
-  const { id } = await page('gioi-thieu');
-  for (const [method, url] of [['GET', 'users'], ['POST', 'users'], ['PUT', 'users/1'], ['GET', 'frame'], ['PUT', 'frame'], ['PUT', 'page-build'], ['DELETE', `pages/${id}`], ['GET', 'versions/1'], ['POST', 'versions/1'], ['POST', 'redirections'], ['PUT', 'media'], ['DELETE', 'media'], ['PUT', 'image-alts'], ['POST', 'import'], ['GET', '../enquiries']]) {
-    const { status } = await asAi(method, url, ['GET', 'DELETE'].includes(method) ? undefined : {});
-    assert.ok([401, 403].includes(status), `${method} ${url}: ${status}`);
+test('accounts, enquiries, reports, the key and files on this computer stay closed', async () => {
+  for (const url of ['/api/cms/pages', '/api/cms/users', '/api/enquiries', '/api/speed', '/api/icon']) assert.equal((await call('GET', url, undefined, { 'x-ai-key': key })).status, 401, url);
+  for (const [method, url] of [['GET', 'users'], ['POST', 'users'], ['PUT', 'users/1'], ['DELETE', 'users/1'], ['GET', 'overview'], ['GET', 'enquiries'], ['GET', 'speed'], ['PUT', 'page-build'], ['GET', '../enquiries'], ['GET', 'media%2F..%2Fusers']]) {
+    const { status, text } = await asAi(method, url, ['GET', 'DELETE'].includes(method) ? undefined : {});
+    assert.ok([401, 403].includes(status) || (url.startsWith('media') && !text.includes('username')), `${method} ${url}: ${status}`);
   }
-  assert.equal((await asAi('POST', 'media', { path: '/etc/hosts' })).status, 403, 'no files from the server');
+  for (const url of ['media', 'import']) assert.equal((await asAi('POST', url, { path: '/etc/hosts' })).status, 403, 'no files from the server');
 });
 
-test('new pages are drafts, whatever the AI asks for', async () => {
-  const made = await asAi('POST', 'pages', { title: 'Trang AI', slug: 'trang-ai', status: 'published', content_html: '<p>một</p><script>x()</script>' });
-  assert.equal(made.status, 201);
+test('new pages are drafts until the AI says to publish; delete goes to the trash first', async () => {
+  const { json: { id } } = await asAi('POST', 'pages', { title: 'Trang AI', slug: 'trang-ai', content_html: '<p>một</p><script>x()</script>' });
   assert.equal((await call('GET', '/trang-ai/')).status, 404);
   assert.deepEqual([(await page('trang-ai')).status, (await page('trang-ai')).content_html, (await page('trang-ai')).author], ['draft', '<p>một</p>', 'AI']);
-  assert.equal((await asAi('PUT', `pages/${made.json.id}`, { status: 'published', slug: 'khac', content_html: '<p>hai</p>', meta_desc: 'mô tả' })).status, 200);
-  const now = await page('trang-ai');
-  assert.deepEqual([now.status, now.title, now.content_html, now.meta_desc], ['draft', 'Trang AI', '<p>hai</p>', 'mô tả']);
-  assert.equal((await asAdmin('GET', `/api/cms/versions/${now.id}`)).json.versions[0].start, 'một', 'can be undone');
+  assert.equal((await asAi('PUT', `pages/${id}`, { content_html: '<p>hai</p>', meta_desc: 'mô tả' })).status, 200);
+  assert.deepEqual([(await page('trang-ai')).status, (await page('trang-ai')).title, (await page('trang-ai')).meta_desc], ['draft', 'Trang AI', 'mô tả']);
+  for (const status of ['trash', 'scheduled', 'x', '', null]) {
+    assert.equal((await asAi('PUT', `pages/${id}`, { status })).status, 400);
+    assert.equal((await asAi('POST', 'pages', { title: 'Sai', slug: 'sai', status, content_html: '<p>x</p>' })).status, 400);
+  }
+  assert.deepEqual([(await page('trang-ai')).status, await page('sai')], ['draft', undefined], 'an unknown status changes nothing');
+  assert.equal((await asAi('PUT', `pages/${id}`, { status: 'published', slug: 'trang-moi' })).status, 200);
+  assert.match((await call('GET', '/trang-moi/')).text, /hai/);
+  assert.equal((await asAi('DELETE', `pages/${id}`)).status, 200);
+  assert.equal((await asAi('DELETE', `pages/${id}`)).status, 409, 'sent twice by mistake');
+  assert.equal((await asAi('PUT', `pages/${id}`, { title: 'x' })).status, 409);
+  assert.equal((await asAi('PUT', `pages/${id}`, { status: 'draft' })).status, 200, 'back from the trash');
+  await asAi('DELETE', `pages/${id}`);
+  assert.equal((await asAi('DELETE', `pages/${id}?forever=1`)).status, 200);
+  assert.equal(await page('trang-moi'), undefined);
+  const post = await asAi('POST', 'pages', { type: 'post', title: 'Bài hẹn', status: 'scheduled', scheduled_at: '2099-01-01T00:00Z', content_html: '<p>x</p>' });
+  assert.equal((await page(post.json.slug)).status, 'scheduled');
 });
 
-test('a published page only gets a suggestion: staff preview it and accept it', async () => {
+test('the AI edits the menu, site map, redirects and pictures', async () => {
+  for (const url of ['frame', 'site-map']) {
+    const { json } = await asAi('GET', url);
+    const body = url === 'frame' ? { frame: json.frame } : { items: json.items };
+    assert.equal((await asAi('PUT', url, body)).status, 400, 'must have read the current one');
+    assert.equal((await asAi('PUT', url, { ...body, rev: json.rev })).status, 200, url);
+    assert.equal((await asAi('PUT', url, { ...body, rev: json.rev })).status, 409, 'someone saved in between');
+  }
+  assert.equal((await asAi('POST', 'redirections', { source_path: '/cu/', target_url: '/lien-he/' })).status, 201);
+  const { json: { redirections: [rule] } } = await asAi('GET', 'redirections');
+  assert.equal((await asAi('DELETE', `redirections/${rule.id}`)).status, 200);
+  const png = (n) => { const b = Buffer.alloc(40); Buffer.from('89504e470d0a1a0a', 'hex').copy(b); b.writeUInt32BE(n, 16); b.writeUInt32BE(n, 20); return `data:image/png;base64,${b.toString('base64')}`; };
+  const { json: { url } } = await asAi('POST', 'media', { filename: 'a.png', dataUrl: png(8) });
+  assert.equal((await asAi('PUT', 'media', { src: url, title: 'Tên' })).status, 200);
+  assert.equal((await asAi('PUT', 'image-alts', { src: url, alt: 'mô tả', old_alt: '' })).status, 200);
+  assert.equal((await asAi('DELETE', `media?src=${encodeURIComponent(url)}`)).status, 200);
+});
+
+test('a published page gets a suggestion unless the AI says to publish', async () => {
   const old = await page('gioi-thieu');
   assert.equal((await asAi('PUT', `pages/${old.id}`, { title: 'Khác', content_html: '<p>x</p>' })).status, 400);
   assert.equal((await asAi('PUT', `pages/${old.id}`, { content_html: '<script>x()</script>' })).status, 400);
@@ -72,9 +102,13 @@ test('a published page only gets a suggestion: staff preview it and accept it', 
   assert.ok(!(await call('GET', `/lien-he/?version=${suggestion}`, undefined, { cookie: editor })).text.includes('đề xuất mới'), 'not on another page');
   const [row] = (await asAdmin('GET', `/api/cms/versions/${old.id}`)).json.versions;
   assert.deepEqual([row.id, row.replaced_by], [suggestion, 'AI đề xuất']);
-  assert.equal((await asAdmin('POST', `/api/cms/versions/${suggestion}`, {})).status, 200);
+  assert.equal((await asAi('POST', `versions/${suggestion}`, {})).status, 200);
   assert.match((await call('GET', '/gioi-thieu/')).text, /đề xuất mới/);
   assert.equal((await page('gioi-thieu')).content_html, '<p>đề xuất mới</p>');
+  assert.equal((await asAi('PUT', `pages/${old.id}`, { content_html: '<p>đăng ngay</p>', status: 'published' })).status, 200);
+  assert.equal((await asAi('PUT', `pages/${old.id}`, { meta_title: 'Tiêu đề mới' })).status, 200);
+  const now = await page('gioi-thieu');
+  assert.deepEqual([now.status, now.content_html, now.meta_title, now.title], ['published', '<p>đăng ngay</p>', 'Tiêu đề mới', old.title]);
 });
 
 test('the console does the same, and a new key or "off" shuts the old one out', async () => {
@@ -96,6 +130,16 @@ test('the console does the same, and a new key or "off" shuts the old one out', 
   assert.match((await run(['update', '/lien-he/', file])).out, /Suggestion saved[\s\S]*\/lien-he\/\?version=\d+/);
   assert.match((await run(['get', '/tu-console/'])).out, /<h1>Từ console<\/h1>/);
   assert.equal((await run(['update', '/khong-co/', file])).code, 1);
+  assert.match((await run(['set', '/tu-console/', '--status', 'published', '--title', 'Mới'])).out, /Saved/);
+  assert.deepEqual([(await page('tu-console')).status, (await page('tu-console')).title], ['published', 'Mới']);
+  fs.writeFileSync(file, '<h1>Bản hai</h1>');
+  assert.match((await run(['update', '/tu-console/', file, '--publish'])).out, /Online now/);
+  const [, version] = (await run(['history', '/tu-console/'])).out.match(/^(\d+)\t/);
+  assert.equal((await run(['accept', version])).code, 0);
+  assert.match((await page('tu-console')).content_html, /Từ console/);
+  assert.match((await run(['api', 'GET', 'site-map'])).out, /"rev"/);
+  assert.equal((await run(['delete', '/tu-console/'])).code, 0);
+  assert.equal((await page('tu-console')).status, 'trash');
 
   const old = key;
   key = (await asAdmin('POST', '/api/ai/key')).json.key;
