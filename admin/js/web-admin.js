@@ -297,7 +297,7 @@ async function restoreMedia(i) {
 // Pages
 const pagePath = (p) => (p.slug === 'trang-chu' ? '/' : `/${p.slug}/`);
 const pageChecks = (p) => seoChecks({ keyword: p.seo_keyword, title: p.meta_title || p.title, desc: p.meta_desc, path: pagePath(p),
-  html: (p.featured_image ? `<img alt="${esc(p.title)}">` : '') + (p.content_html || '') });
+  html: p.content_html, imageAlt: p.featured_image ? p.title : undefined });
 const scoreBadge = (n) => `<span class="rm-badge" style="background:${n > 80 ? '#15803D' : n > 50 ? '#B45309' : '#B91C1C'};">${n}/100</span>`;
 const listFilter = { page: 'all', post: 'all' };
 const listPage = { page: 1, post: 1 };

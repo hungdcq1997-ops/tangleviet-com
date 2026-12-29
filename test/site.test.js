@@ -557,13 +557,19 @@ test('SEO score follows the Rank Math points', () => {
   const text = `<p>Gói tang lễ ${'từ '.repeat(97)}</p>`;
   const html = `<h2>Gói Tang Lễ</h2>${text.repeat(25)}${'<img src="/a.webp" alt="gói tang lễ">'.repeat(4)}<a href="/lien-he/">a</a><a href="https://example.com/">b</a>`;
   const page = { keyword: 'gói tang lễ', title: 'Gói tang lễ 39 triệu', desc: 'Gói tang lễ trọn gói', path: '/goi-tang-le/', html };
-  assert.equal(seoChecks(page).score, 100, JSON.stringify(seoChecks(page).checks.filter((c) => c.points < c.max)));
+  // Same totals as Rank Math in WordPress: 105 points, 7 of them only for its own tools (home page: 87 and 5).
+  assert.equal(seoChecks(page).score, 93, JSON.stringify(seoChecks(page).checks.filter((c) => c.points < c.max)));
   assert.equal(seoChecks({ ...page, title: 'Bảng giá 39 triệu' }).checks[0].ok, false);
-  assert.equal(seoChecks({ ...page, title: 'Bảng giá 39 triệu' }).score, Math.round(((98 - 41) / 98) * 100));
+  assert.equal(seoChecks({ ...page, title: 'Bảng giá 39 triệu' }).score, Math.round(((98 - 41) / 105) * 100));
   assert.equal(seoChecks({ ...page, keyword: 'gói tang lễ, hoa tươi' }).checks[0].ok, true, 'the first of several keywords is the main one');
-  assert.equal(seoChecks({ ...page, keyword: 'gọi tang lễ' }).checks[0].ok, false, 'accents count');
+  assert.equal(seoChecks({ ...page, keyword: 'gọi tang lễ' }).checks[0].ok, true, 'accents are ignored, as in Rank Math');
+  const row = (extra, text) => seoChecks({ ...page, ...extra }).checks.find((c) => c.text.includes(text));
+  assert.ok(row({ html: '<p>Giá 39.000.000 đồng, gọi 0868.037.040</p>' }, 'dài 5 chữ'), 'a price or phone number is one word');
+  assert.equal(row({ html: '<p>a</p><iframe src="https://www.google.com/maps/embed"></iframe>' }, '1 video').points, 1);
+  assert.equal(row({ html: '<p>a</p>', imageAlt: 'Gói tang lễ' }, '1 ảnh').points, 1);
+  assert.equal(row({ html: '<h2>Một</h2><p>gói tang lễ</p><h2>Hai</h2>' }, 'chưa tiêu đề phụ nào').points, 3);
   const home = seoChecks({ ...page, path: '/' });
-  assert.deepEqual([home.score, home.checks.length], [100, 12], 'the home page skips address, outside link and title number checks');
+  assert.deepEqual([home.score, home.checks.length], [94, 13], 'the home page skips address, outside link and title number checks');
   assert.equal(seoChecks({ keyword: '', title: '', desc: '', path: '/', html: '' }).score, 0);
 });
 
