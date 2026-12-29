@@ -12,7 +12,7 @@ async function loadAiKey(fresh) {
       <small>Giữ kín như mật khẩu, không gửi qua chat.</small></div>` : ''}
     <div class="actions" style="margin:12px 0;"><button type="button" class="wp-btn wp-btn-primary" onclick="createAiKey(${Boolean(r.key)})">${r.key ? 'Đổi khóa' : 'Tạo khóa'}</button>
       ${r.key ? '<button type="button" class="wp-btn" onclick="removeAiKey()">Tắt</button>' : ''}</div>
-    <p class="card-note">AI chỉ tạo được bản nháp và tải ảnh lên. Với trang đang hiển thị, AI chỉ gửi đề xuất vào “Lịch sử” của trang; khách chỉ thấy khi bạn bấm “Khôi phục”. AI không xem hay sửa được tài khoản, mật khẩu và yêu cầu tư vấn.</p>`;
+    <p class="card-note">AI có khóa này thêm, sửa, đăng và xóa được trang, bài viết, ảnh; sửa được menu, footer, sơ đồ trang và chuyển hướng. Khách thấy ngay những gì AI đăng. AI không xem hay sửa được tài khoản, mật khẩu, yêu cầu tư vấn và báo cáo. Nếu nghi khóa bị lộ, hãy bấm “Tắt”.</p>`;
 }
 async function createAiKey(replaces) {
   if (replaces && !confirm('Khóa cũ sẽ ngừng hoạt động ngay. Tiếp tục?')) return;
