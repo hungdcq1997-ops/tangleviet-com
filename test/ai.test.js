@@ -71,7 +71,7 @@ test('new pages are drafts until the AI says to publish; delete goes to the tras
   assert.equal((await page(post.json.slug)).status, 'scheduled');
 });
 
-test('the AI edits the menu, site map, redirects and pictures', async () => {
+test('the AI edits the menu, site map, redirects, icon and pictures', async () => {
   for (const url of ['frame', 'site-map']) {
     const { json } = await asAi('GET', url);
     const body = url === 'frame' ? { frame: json.frame } : { items: json.items };
@@ -83,6 +83,8 @@ test('the AI edits the menu, site map, redirects and pictures', async () => {
   const { json: { redirections: [rule] } } = await asAi('GET', 'redirections');
   assert.equal((await asAi('DELETE', `redirections/${rule.id}`)).status, 200);
   const png = (n) => { const b = Buffer.alloc(40); Buffer.from('89504e470d0a1a0a', 'hex').copy(b); b.writeUInt32BE(n, 16); b.writeUInt32BE(n, 20); return `data:image/png;base64,${b.toString('base64')}`; };
+  assert.equal((await asAi('PUT', 'icon', { tab: png(192), phone: png(180) })).status, 200);
+  assert.equal((await asAi('DELETE', 'icon')).status, 200);
   const { json: { url } } = await asAi('POST', 'media', { filename: 'a.png', dataUrl: png(8) });
   assert.equal((await asAi('PUT', 'media', { src: url, title: 'Tên' })).status, 200);
   assert.equal((await asAi('PUT', 'image-alts', { src: url, alt: 'mô tả', old_alt: '' })).status, 200);
