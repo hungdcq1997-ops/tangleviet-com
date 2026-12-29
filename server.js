@@ -6,6 +6,7 @@ const zlib = require('node:zlib');
 const { openDb, publishDue, backup } = require('./server/db');
 const { handleAuth, currentUser } = require('./server/auth');
 const { handleCms, HOME, NEWS } = require('./server/cms-api');
+const { ai } = require('./server/ai');
 const { enquiries } = require('./server/enquiries');
 const { htmlFiles } = require('./server/html-files');
 const { sendMail: gmail } = require('./server/mail');
@@ -36,6 +37,7 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
   const db = openDb(dbFile, backupsDir);
   const enquiryModule = enquiries(db, path.dirname(dbFile), sendMail);
   const speedModule = speed(db, HOME);
+  const aiModule = ai(db);
   const syncHtml = htmlDir ? htmlFiles(db, htmlDir) : () => {};
   // Checked every hour, made once a day. A failed copy must not take the website down.
   const runBackup = () => { try { backup(db, backupsDir, uploadsDir); } catch (e) { console.error('Sao lưu thất bại:', e); } };
@@ -95,6 +97,7 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
       const user = currentUser(db, req);
       if (/^\/api\/enquiries(\/|$)/.test(pathname)) return enquiryModule.handle({ ...ctx, user });
       if (pathname === '/api/speed') return speedModule.handle({ ...ctx, user });
+      if (pathname.startsWith('/api/ai/')) return aiModule.handle({ ...ctx, user });
       if (!user) return sendJson(401, { error: 'Vui lòng đăng nhập.' });
       return handleCms({ ...ctx, user });
     }
@@ -121,7 +124,11 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
       if (slug && !pathname.endsWith('/')) return redirect(301, `/${slug}/${url.search}`);
       const isPost = page.type === 'post';
       const editing = !isPost && url.searchParams.has('ux_builder') && Boolean(currentUser(db, req));
-      let body = isPost ? postBody(page) : page.content_html;
+      // "Xem" in the page's history: staff only.
+      const version = url.searchParams.has('version') && currentUser(db, req)
+        && db.get('SELECT content_html FROM cms_page_versions WHERE id = ? AND slug = ?', url.searchParams.get('version'), page.slug);
+      const shown = version ? { ...page, ...version } : page;
+      let body = isPost ? postBody(shown) : shown.content_html;
       // Not in the page builder: publishing there would save the cards into the page.
       // shortcut: the news page lists the 30 newest posts; add page numbers when there are more.
       if (slug === NEWS && !editing) body = addPostCards(body, db.all("SELECT * FROM cms_pages WHERE type = 'post' AND status = 'published' ORDER BY published_at DESC, id DESC LIMIT 30"));

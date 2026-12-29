@@ -363,9 +363,10 @@ async function restorePage(id) {
 async function openVersions(id) {
   const r = await api('GET', `/api/cms/versions/${id}`);
   if (!r) return;
-  openModal('Lịch sử chỉnh sửa', `<p style="margin-bottom:12px;">Mỗi dòng là nội dung <strong>trước</strong> một lần sửa. Khôi phục không làm mất bản hiện tại: bản đó sẽ được thêm vào danh sách này.</p>
-    ${r.versions.map((v) => `<div class="version-row"><div><strong>${localTime(v.created_at)}</strong> · ${esc(v.replaced_by)} đã sửa · ${v.words} chữ<br><small>${esc(v.start)}…</small></div>
-      <button class="wp-btn" onclick="restoreVersion(${v.id}, ${id})">Khôi phục</button></div>`).join('') || '<p>Chưa có bản cũ nào.</p>'}`);
+  openModal('Lịch sử chỉnh sửa', `<p style="margin-bottom:12px;">Mỗi dòng là nội dung <strong>trước</strong> một lần sửa; đề xuất của AI là nội dung mới, chưa dùng. Khôi phục không làm mất bản hiện tại: bản đó sẽ được thêm vào danh sách này.</p>
+    ${r.versions.map((v) => `<div class="version-row"><div><strong>${localTime(v.created_at)}</strong> · ${v.replaced_by === 'AI đề xuất' ? '<strong>Đề xuất của AI</strong>' : `${esc(v.replaced_by)} đã sửa`} · ${v.words} chữ<br><small>${esc(v.start)}…</small></div>
+      <div class="actions"><a class="wp-btn" target="_blank" href="${esc(pagePath(allPages.find((p) => p.id === id) || post))}?version=${v.id}">Xem</a>
+      <button class="wp-btn" onclick="restoreVersion(${v.id}, ${id})">Khôi phục</button></div></div>`).join('') || '<p>Chưa có bản cũ nào.</p>'}`);
 }
 async function restoreVersion(versionId, id) {
   if (!confirm('Thay nội dung hiện tại bằng bản này?')) return;
