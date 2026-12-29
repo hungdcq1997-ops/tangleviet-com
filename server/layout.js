@@ -117,7 +117,8 @@ function renderPage(f, { title, description = '', path = null, body, image = '/i
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${canonical}
-<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="icon" type="image/png" href="/img/favicon.png?v=2">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=2">
 <link rel="preload" href="/fonts/roboto-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/roboto-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css">

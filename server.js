@@ -9,6 +9,7 @@ const { handleCms, HOME, NEWS } = require('./server/cms-api');
 const { ai } = require('./server/ai');
 const { enquiries } = require('./server/enquiries');
 const { htmlFiles } = require('./server/html-files');
+const { icon } = require('./server/icon');
 const { sendMail: gmail } = require('./server/mail');
 const { speed } = require('./server/speed');
 const { readFrame } = require('./server/frame');
@@ -38,6 +39,7 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
   const enquiryModule = enquiries(db, path.dirname(dbFile), sendMail);
   const speedModule = speed(db, HOME);
   const aiModule = ai(db);
+  const iconModule = icon(db);
   const syncHtml = htmlDir ? htmlFiles(db, htmlDir) : () => {};
   // Checked every hour, made once a day. A failed copy must not take the website down.
   const runBackup = () => { try { backup(db, backupsDir, uploadsDir); } catch (e) { console.error('Sao lưu thất bại:', e); } };
@@ -46,7 +48,7 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
   const backupTimer = setInterval(runBackup, 3600e3).unref();
 
   function send(req, res, code, body, type, headers = {}) {
-    let data = Buffer.isBuffer(body) ? body : Buffer.from(body);
+    let data = type === 'html' ? Buffer.from(iconModule.link(String(body))) : Buffer.isBuffer(body) ? body : Buffer.from(body);
     const h = {
       'Content-Type': TYPES[type], 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'no-store',
       ...(process.env.SITE_LIVE === '1' ? {} : { 'X-Robots-Tag': 'noindex, nofollow' }), ...headers,
@@ -97,6 +99,7 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
       const user = currentUser(db, req);
       if (/^\/api\/enquiries(\/|$)/.test(pathname)) return enquiryModule.handle({ ...ctx, user });
       if (pathname === '/api/speed') return speedModule.handle({ ...ctx, user });
+      if (pathname === '/api/icon') return iconModule.handle({ ...ctx, user });
       if (pathname.startsWith('/api/ai/')) return aiModule.handle({ ...ctx, user });
       if (!user) return sendJson(401, { error: 'Vui lòng đăng nhập.' });
       return handleCms({ ...ctx, user });
@@ -110,6 +113,8 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
       return send(req, res, 200, fs.readFileSync(path.join(__dirname, 'admin', pathname)), 'html', { 'Content-Security-Policy': ADMIN_CSP });
     }
     if (pathname === '/admin' || pathname === '/admin/') return redirect(302, '/web-admin.html');
+    const ownIcon = iconModule.file(pathname);
+    if (ownIcon) return send(req, res, 200, Buffer.from(ownIcon), 'png', { 'Cache-Control': 'public, max-age=86400' });
     if (['css', 'js', 'img', 'fonts'].includes(top)) return sendFile(req, res, path.join(__dirname, 'public'), pathname.slice(1));
     if (top === 'admin') return sendFile(req, res, path.join(__dirname, 'admin'), pathname.slice('/admin/'.length));
     if (pathname === '/robots.txt') return send(req, res, 200, `User-agent: *\n${process.env.SITE_LIVE === '1' ? `Allow: /\nSitemap: ${SITE_URL}/sitemap.xml` : 'Disallow: /'}\n`, 'txt');
