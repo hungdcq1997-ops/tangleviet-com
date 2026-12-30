@@ -246,8 +246,9 @@ html:not(.ux-editing) .site-foot a:hover { color: #c2410c; }
 .foot-offices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 36px; font-size: 13.5px; color: var(--slate); }
 .foot-company { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #e4eaee; font-size: 13.5px; }
 .foot-company p + p { margin-top: 4px; }
-.foot-company img { flex: none; width: 132px; }
 .legal { padding: 14px 15px 90px; border-top: 1px solid var(--foot-line); background: #fff; color: #5c6870; font-size: 13px; text-align: center; }
+/* Still leaves room for the floating call buttons. */
+.legal:empty { padding-top: 0; border-top: 0; }
 .floating { position: fixed; inset: auto 25px 20px; z-index: 15; display: flex; justify-content: space-between; pointer-events: none; }
 .floating a { pointer-events: auto; }
 .floating img { width: 190px; }

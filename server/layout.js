@@ -78,9 +78,8 @@ const builtInFooter = (f, tel) => `<footer class="site-foot"><div class="wrap">
 <div class="foot-mid"><h2>${esc(f.officesTitle)}</h2>
 <ul class="foot-offices">${f.offices.map(([n, a]) => `<li><strong>${esc(n)}:</strong> ${esc(a)}</li>`).join('')}</ul>
 <div class="foot-company"><div><h3>${esc(f.company)}</h3>
-${f.about.split(/\n+/).filter(Boolean).map((p) => `<p>${esc(p).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>`).join('\n')}</div>
-<img src="/img/bo-cong-thuong.webp" alt="Đã thông báo Bộ Công Thương" width="400" height="151" loading="lazy"></div></div>
-</div><div class="legal"><div class="wrap"><p>${esc(f.legal)}</p></div></div></footer>`;
+${f.about.split(/\n+/).filter(Boolean).map((p) => `<p>${esc(p).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>`).join('\n')}</div></div></div>
+</div><div class="legal">${f.legal ? `<div class="wrap"><p>${esc(f.legal)}</p></div>` : ''}</div></footer>`;
 
 // The number drawn in the picture nut-goi.webp: with another hotline, a plain button takes its place.
 const CALL_PICTURE = 'tel:0868037040';

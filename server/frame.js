@@ -64,10 +64,9 @@ const DEFAULT_FRAME = {
   servicesTitle: 'Danh mục dịch vụ', highlightsTitle: 'Thông tin nổi bật', supportTitle: 'Hỗ trợ khách hàng', formTitle: 'Đăng ký tư vấn', officesTitle: 'Thông tin liên hệ',
   styles: {}, // looks changed by staff: part of the menu or footer (FRAME_CSS in layout.js) -> { fontSize: 16, ... }
   footerHtml: '', // staff's own code; it takes the place of the whole footer
-  company: 'DỊCH VỤ MAI TÁNG TANG LỄ VIỆT',
-  about: `Dịch Vụ Tang Lễ, Dịch Vụ Mai Táng Trọn Gói Tiết Kiệm Tang Lễ Việt – Tận tâm, chu đáo mà không lo về giá.
-Chúng tôi cung cấp **dịch vụ tang lễ, mai táng trọn gói Tang Lễ Việt** với phương châm “**Nơi an nghỉ bắt đầu từ sự tận tâm**.”`,
-  legal: 'Bản quyền thuộc về Cơ sở Mai táng Hiện đại Tang Lễ Việt. Mọi hành vi sao chép, sử dụng trái phép đều bị xem là vi phạm pháp luật và sẽ bị xử lý theo quy định.',
+  company: 'Sản phẩm thuộc CÔNG TY CỔ PHẦN DỊCH VỤ TANG LỄ BLACKSTONES',
+  about: 'Giấy chứng nhận ĐKDN số 0315662173, phát hành ngày 03/06/2026, cấp bởi Sở Kế hoạch và Đầu tư Thành phố Hồ Chí Minh',
+  legal: '',
 };
 
 // Every save adds a row, so the version before it can be brought back.

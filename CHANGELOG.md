@@ -2,6 +2,11 @@
 
 Newest update first.
 
+## 30 December 2026: new company details in the footer
+
+- The footer names CÔNG TY CỔ PHẦN DỊCH VỤ TANG LỄ BLACKSTONES and its business registration. The Bộ Công Thương logo and the copyright line are gone.
+- Staff can change the text under "Menu và footer". A site that has saved its own footer text keeps it.
+
 ## 30 December 2026: new news page, article pages and 7 topics
 
 - **News page (`/tin-tuc/`):** one large post, the newest posts beside it, topic buttons, and page numbers after 9 posts.
