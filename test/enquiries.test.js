@@ -62,6 +62,14 @@ test('on: saves, alerts, retries failed alerts, and keeps everything when turned
   assert.equal((await call('POST', '/api/enquiries', good)).status, 201);
   assert.equal(mails.length, 1);
   assert.deepEqual([mails[0].to, mails[0].pass, mails[0].subject], ['info.tangleviet@gmail.com', 'abcdefghijklmnop', 'Yêu cầu tư vấn mới: 0912345678']);
+
+  assert.equal((await inbox()).to, 'info.tangleviet@gmail.com', 'goes to the sending Gmail until other receivers are set');
+  const receivers = { to: 'a@b.vn; c@d.vn', cc: 'e@f.vn', bcc: 'g@h.vn,g@h.vn' };
+  for (const bad of [{ to: '' }, { cc: 'x' }, { bcc: 'a@b.vn>' }, { cc: Array.from({ length: 20 }, (_, i) => `n${i}@b.vn`).join() }]) assert.equal((await settings({ ...receivers, ...bad })).status, 400);
+  assert.equal((await settings(receivers)).status, 200);
+  assert.equal((await call('POST', '/api/enquiries/test', {}, admin)).status, 200);
+  const { user, to, cc, bcc } = mails.pop();
+  assert.deepEqual([user, to, cc, bcc], ['info.tangleviet@gmail.com', 'a@b.vn, c@d.vn', 'e@f.vn', 'g@h.vn']);
   mailDown = true;
   assert.equal((await call('POST', '/api/enquiries', good)).status, 201, 'a mail problem never loses the enquiry');
   assert.equal((await inbox()).mailError, 'mất mạng');
@@ -92,8 +100,8 @@ test('one address cannot flood the inbox; enquiries go after 12 months; settings
   db.exec("UPDATE enquiries SET created_at = datetime('now', '-13 months') WHERE id = (SELECT MIN(id) FROM enquiries)");
   db.close();
   await start();
-  const { enabled, hasPassword, enquiries } = await inbox();
-  assert.deepEqual([enabled, hasPassword, enquiries.length], [true, true, 3]);
+  const { enabled, hasPassword, enquiries, to, cc, bcc } = await inbox();
+  assert.deepEqual([enabled, hasPassword, enquiries.length, to, cc, bcc], [true, true, 3, 'a@b.vn, c@d.vn', 'e@f.vn', 'g@h.vn']);
 });
 
 test('the email program speaks SMTP and reports a refused login', async () => {
@@ -111,12 +119,15 @@ test('the email program speaks SMTP and reports a refused login', async () => {
     });
     await new Promise((r) => smtp.listen(0, '127.0.0.1', r));
     try {
-      await sendMail({ user: 'a@b.vn', pass: 'mat', to: 'a@b.vn', subject: 'Yêu cầu', text: `Nội dung ${'dài '.repeat(100)}` }, net.connect(smtp.address().port, '127.0.0.1'));
+      await sendMail({ user: 'a@b.vn', pass: 'mat', to: 'a@b.vn, c@d.vn', cc: 'e@f.vn', bcc: 'g@h.vn, a@b.vn', subject: 'Yêu cầu', text: `Nội dung ${'dài '.repeat(100)}` }, net.connect(smtp.address().port, '127.0.0.1'));
       return got;
     } finally { smtp.close(); }
   };
   const got = await talk(false);
   assert.match(got, new RegExp(`AUTH PLAIN ${Buffer.from('\0a@b.vn\0mat').toString('base64')}`));
   assert.equal(Buffer.from(got.split('base64\r\n\r\n')[1].split('\r\n.\r\n')[0], 'base64').toString(), `Nội dung ${'dài '.repeat(100)}`);
+  assert.deepEqual([...got.matchAll(/RCPT TO:<(.*)>/g)].map((m) => m[1]), ['a@b.vn', 'c@d.vn', 'e@f.vn', 'g@h.vn']);
+  assert.match(got, /\r\nTo: <a@b.vn>,\r\n <c@d.vn>\r\nCc: <e@f.vn>\r\nSubject/);
+  assert.equal(got.split('g@h.vn').length, 2, 'bcc is not written in the email');
   await assert.rejects(talk(true), /từ chối đăng nhập/);
 });

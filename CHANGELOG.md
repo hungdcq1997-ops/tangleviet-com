@@ -2,6 +2,12 @@
 
 Newest update first.
 
+## 30 December 2026: enquiry emails to several people
+
+- Under "Chức năng" > "Yêu cầu tư vấn", an Admin can set several To, Cc and Bcc addresses, 20 in total. Without a change, emails keep going to the Gmail account that sends them.
+- The sender ("Gửi từ Gmail") is now a separate field. Emails show the name "Website Tang Lễ Việt". The sending Gmail still needs its app password.
+- Phones and tablets: the photo beside the price list and the consultant photo above the form no longer cut off faces.
+
 ## 29 December 2026: SEO score now follows Rank Math's calculation
 
 The SEO score in the admin app is now calculated the same way as Rank Math 1.0.285 in WordPress.

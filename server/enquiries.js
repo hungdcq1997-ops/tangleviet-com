@@ -7,6 +7,8 @@ const { rateLimit } = require('./rate-limit');
 const STATUSES = ['new', 'called', 'done'];
 const MAX_SENDS = 5;
 const WINDOW_MS = 10 * 60e3;
+const EMAIL = /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/;
+const MAX_RECEIVERS = 20;
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 function enquiries(db, dataDir, sendMail) {
@@ -15,11 +17,14 @@ function enquiries(db, dataDir, sendMail) {
     status TEXT NOT NULL DEFAULT 'new', note TEXT NOT NULL DEFAULT '', handled_by TEXT NOT NULL DEFAULT '', alerted INTEGER NOT NULL DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP)`);
   db.run("INSERT OR IGNORE INTO cms_modules (name, email) VALUES ('enquiries', 'info.tangleviet@gmail.com')");
 
+  const columns = db.all('PRAGMA table_info(cms_modules)').map((c) => c.name);
+  for (const name of ['mail_to', 'mail_cc', 'mail_bcc']) if (!columns.includes(name)) db.run(`ALTER TABLE cms_modules ADD COLUMN ${name} TEXT NOT NULL DEFAULT ''`);
+
   // In its own file, not the database: the database is copied into every backup.
   const passFile = path.join(dataDir, 'gmail-app-password.txt');
   const password = () => (fs.existsSync(passFile) ? fs.readFileSync(passFile, 'utf8') : '');
-  const settings = () => db.get("SELECT enabled, email FROM cms_modules WHERE name = 'enquiries'");
-  const mail = (subject, body) => { const { email } = settings(); return sendMail({ user: email, pass: password(), to: email, subject, text: body }); };
+  const settings = () => db.get(`SELECT enabled, email, COALESCE(NULLIF(mail_to, ''), email) AS "to", mail_cc AS cc, mail_bcc AS bcc FROM cms_modules WHERE name = 'enquiries'`);
+  const mail = (subject, body) => { const { email, to, cc, bcc } = settings(); return sendMail({ user: email, pass: password(), to, cc, bcc, subject, text: body }); };
 
   let mailError = '';
   let sending = false;
@@ -70,16 +75,26 @@ function enquiries(db, dataDir, sendMail) {
     if (user.role !== 'super_admin') return sendJson(403, { error: 'Chỉ Quản trị viên được dùng mục này.' });
 
     if (method === 'GET' && !item) {
-      const { enabled, email } = settings();
-      return sendJson(200, { success: true, enabled: Boolean(enabled), email, hasPassword: Boolean(password()), mailError, enquiries: db.all('SELECT * FROM enquiries ORDER BY id DESC') });
+      const { enabled, ...addresses } = settings();
+      return sendJson(200, { success: true, enabled: Boolean(enabled), ...addresses, hasPassword: Boolean(password()), mailError, enquiries: db.all('SELECT * FROM enquiries ORDER BY id DESC') });
     }
     if (method === 'PUT' && item === 'settings') {
       const b = await readJson();
-      if (b.email !== undefined && !/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(b.email)) return sendJson(400, { error: 'Địa chỉ email chưa đúng.' });
+      if (b.email !== undefined && !EMAIL.test(b.email)) return sendJson(400, { error: 'Địa chỉ email chưa đúng.' });
       const old = settings();
+      const receivers = {};
+      for (const key of ['to', 'cc', 'bcc']) {
+        const list = [...new Set(String(b[key] ?? old[key]).split(/[\s,;]+/).filter(Boolean))];
+        const wrong = list.find((address) => address.length > 254 || !EMAIL.test(address));
+        if (wrong) return sendJson(400, { error: `Địa chỉ email chưa đúng: ${wrong}` });
+        receivers[key] = list.join(', ');
+      }
+      if (!receivers.to) return sendJson(400, { error: 'Hãy nhập ít nhất một email nhận.' });
+      if (Object.values(receivers).flatMap((s) => s.match(/@/g) || []).length > MAX_RECEIVERS) return sendJson(400, { error: `Tối đa ${MAX_RECEIVERS} email nhận.` });
       const pass = text(b.password, 100).replace(/\s/g, '');
       if (pass) { fs.writeFileSync(passFile, pass, { mode: 0o600 }); mailError = ''; }
-      db.run("UPDATE cms_modules SET enabled = ?, email = ? WHERE name = 'enquiries'", Number(typeof b.enabled === 'boolean' ? b.enabled : old.enabled), b.email ?? old.email);
+      db.run("UPDATE cms_modules SET enabled = ?, email = ?, mail_to = ?, mail_cc = ?, mail_bcc = ? WHERE name = 'enquiries'", Number(typeof b.enabled === 'boolean' ? b.enabled : old.enabled), b.email ?? old.email,
+        b.to === undefined && old.to === old.email ? '' : receivers.to, receivers.cc, receivers.bcc);
       sendAlerts();
       return sendJson(200, { success: true });
     }

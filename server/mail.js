@@ -5,8 +5,10 @@ const tls = require('node:tls');
 const HOST = 'smtp.gmail.com';
 const b64 = (s) => Buffer.from(s).toString('base64');
 
+// to, cc and bcc: addresses separated by commas. Bcc is only told to Gmail, never written in the email.
 // The subject must stay under 45 bytes: longer ones have to be split into several encoded words.
-async function sendMail({ user, pass, to, subject, text }, socket = tls.connect({ host: HOST, port: 465, servername: HOST })) {
+async function sendMail({ user, pass, to, cc = '', bcc = '', subject, text }, socket = tls.connect({ host: HOST, port: 465, servername: HOST })) {
+  const list = (s) => s.split(/[\s,]+/).filter(Boolean);
   socket.setEncoding('utf8');
   socket.setTimeout(20e3, () => socket.destroy(new Error('Gmail không trả lời.')));
   socket.on('error', () => {}); // Reported through the replies below.
@@ -29,10 +31,11 @@ async function sendMail({ user, pass, to, subject, text }, socket = tls.connect(
     await step('EHLO localhost', '250');
     await step(`AUTH PLAIN ${b64(`\0${user}\0${pass}`)}`, '235');
     await step(`MAIL FROM:<${user}>`, '250');
-    await step(`RCPT TO:<${to}>`, '250');
+    for (const address of new Set([to, cc, bcc].flatMap(list))) await step(`RCPT TO:<${address}>`, '250');
     await step('DATA', '354');
+    const header = (name, s) => (s ? [`${name}: ${list(s).map((a) => `<${a}>`).join(',\r\n ')}`] : []);
     await step([
-      `From: <${user}>`, `To: <${to}>`, `Subject: =?UTF-8?B?${b64(subject)}?=`, `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
+      `From: =?UTF-8?B?${b64('Website Tang Lễ Việt')}?= <${user}>`, ...header('To', to), ...header('Cc', cc), `Subject: =?UTF-8?B?${b64(subject)}?=`, `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
       `Message-ID: <${crypto.randomUUID()}@tangleviet.vn>`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64',
       '', b64(text).replace(/.{76}/g, '$&\r\n'), '.',
     ].join('\r\n'), '250');
