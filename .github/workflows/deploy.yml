@@ -1,0 +1,37 @@
+name: Deploy to iNET Cloud Server
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-tangleviet-inet
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy latest main to iNET
+        env:
+          INET_HOST: ${{ secrets.INET_HOST }}
+          INET_PORT: ${{ secrets.INET_PORT }}
+          INET_USER: ${{ secrets.INET_USER }}
+          INET_SSH_KEY: ${{ secrets.INET_SSH_KEY }}
+          INET_KNOWN_HOSTS: ${{ secrets.INET_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$INET_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$INET_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_ed25519 -p "$INET_PORT" \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile=~/.ssh/known_hosts \
+            -o ConnectTimeout=15 \
+            "${INET_USER}@${INET_HOST}"
+          rm -f ~/.ssh/id_ed25519
