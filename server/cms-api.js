@@ -7,6 +7,7 @@ const { readXlsx } = require('./xlsx');
 const { defaultPage, listBackups } = require('./db');
 const { readFrame, writeFrame, cleanFrame } = require('./frame');
 const { renderPage } = require('./layout');
+const { TOPICS } = require('../admin/js/topics');
 const DEFAULT_SITE_MAP = require('../admin/js/site-map');
 
 const EDITOR_ROUTES = /^\/api\/cms\/(overview|pages|versions|page-build|media|image-alts|import|site-map|frame)(\/|$)/;
@@ -189,7 +190,7 @@ async function handleCms({ req, pathname, method, url, db, user, sendJson, readJ
     }
     if (action === 'POST pages' || action === 'PUT pages/:id') {
       const b = await readJson();
-      const old = page || { type: b.type === 'post' ? 'post' : 'page', content_html: '', featured_image: '', status: 'published', seo_keyword: '', meta_title: '', meta_desc: '' };
+      const old = page || { type: b.type === 'post' ? 'post' : 'page', content_html: '', featured_image: '', topic: '', status: 'published', seo_keyword: '', meta_title: '', meta_desc: '' };
       const pick = (key, max) => (b[key] === undefined ? old[key] : plain(b[key], max));
       const title = plain(b.title);
       let slug = slugify(b.slug || (page ? page.slug : title.replace(/\//g, '-')));
@@ -211,13 +212,15 @@ async function handleCms({ req, pathname, method, url, db, user, sendJson, readJ
       if (clash) return sendJson(409, clash);
       const image = b.featured_image === undefined ? old.featured_image : String(b.featured_image);
       if (image && !/^\/(img|uploads)\/[^"'<>\s]+$/.test(image)) return sendJson(400, { error: 'Ảnh đại diện phải lấy từ thư viện.' });
+      const topic = b.topic === undefined ? old.topic : String(b.topic);
+      if (topic && !TOPICS.some(([address]) => address === topic)) return sendJson(400, { error: `Chủ đề chỉ nhận: ${TOPICS.map(([address]) => address).join(', ')}.` });
       const html = b.content_html === undefined ? old.content_html : cleanHtml(b.content_html);
       const keyword = pick('seo_keyword'); const metaTitle = pick('meta_title'); const metaDesc = pick('meta_desc', 500);
       let pageId = id;
       if (page) {
         saveContent(db, page, html, user);
-        db.run('UPDATE cms_pages SET title = ?, slug = ?, status = ?, seo_keyword = ?, meta_title = ?, meta_desc = ?, featured_image = ?, scheduled_at = ?, author = ?, rev = rev + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-          title, slug, status, keyword, metaTitle, metaDesc, image, scheduledAt, user.full_name, id);
+        db.run('UPDATE cms_pages SET title = ?, slug = ?, status = ?, seo_keyword = ?, meta_title = ?, meta_desc = ?, featured_image = ?, topic = ?, scheduled_at = ?, author = ?, rev = rev + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+          title, slug, status, keyword, metaTitle, metaDesc, image, topic, scheduledAt, user.full_name, id);
         if (slug !== page.slug) {
           db.run('UPDATE cms_page_versions SET slug = ? WHERE slug = ?', slug, page.slug);
           db.run('DELETE FROM cms_redirections WHERE source_path = ?', `/${slug}/`);
@@ -234,8 +237,8 @@ async function handleCms({ req, pathname, method, url, db, user, sendJson, readJ
           if (moved !== frame) writeFrame(db, JSON.parse(moved), user);
         }
       } else {
-        pageId = Number(db.run('INSERT INTO cms_pages (type, title, slug, content_html, status, seo_keyword, meta_title, meta_desc, featured_image, scheduled_at, author) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          old.type, title, slug, html, status, keyword, metaTitle, metaDesc, image, scheduledAt, user.full_name).lastInsertRowid);
+        pageId = Number(db.run('INSERT INTO cms_pages (type, title, slug, content_html, status, seo_keyword, meta_title, meta_desc, featured_image, topic, scheduled_at, author) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          old.type, title, slug, html, status, keyword, metaTitle, metaDesc, image, topic, scheduledAt, user.full_name).lastInsertRowid);
       }
       if (status === 'published') db.run('UPDATE cms_pages SET published_at = COALESCE(published_at, CURRENT_TIMESTAMP) WHERE id = ?', pageId);
       return sendJson(page ? 200 : 201, { success: true, id: pageId, slug, rev: db.get('SELECT rev FROM cms_pages WHERE id = ?', pageId).rev });

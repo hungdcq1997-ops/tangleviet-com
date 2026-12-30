@@ -67,7 +67,7 @@ function ai(db) {
 
     const b = method === 'PUT' ? await ctx.readJson() : null;
     // Read after the body has arrived, so a page published meanwhile is not changed directly.
-    const page = db.get('SELECT id, type, title, slug, status, rev, scheduled_at, content_html, seo_keyword, meta_title, meta_desc, featured_image FROM cms_pages WHERE id = ?', id);
+    const page = db.get('SELECT id, type, title, slug, status, rev, scheduled_at, content_html, seo_keyword, meta_title, meta_desc, featured_image, topic FROM cms_pages WHERE id = ?', id);
     if (!page) return sendJson(404, { error: 'Không tìm thấy trang.' });
     if (method === 'GET') return sendJson(200, { success: true, page });
     if (method === 'DELETE') {

@@ -327,6 +327,13 @@ test('posts: address, page, news list, sitemap, picture and trash', async () => 
   assert.equal((await call('DELETE', `/api/cms/media?src=${image}`, { cookie: editor })).status, 409);
   assert.equal((await call('PUT', `/api/cms/pages/${id}`, { cookie: editor, body: { ...fields, featured_image: 'https://example.com/a.png' } })).status, 400);
 
+  const save = (body) => call('PUT', `/api/cms/pages/${id}`, { cookie: editor, body: { title: fields.title, ...body } });
+  assert.equal((await save({ topic: 'la' })).status, 400);
+  assert.equal((await save({ topic: 'nha-tang-le' })).status, 200);
+  await save({ meta_desc: 'x' });
+  assert.equal((await page(made.json.slug)).topic, 'nha-tang-le', 'saving without a topic keeps it');
+  assert.ok((await call('GET', '/tin-tuc/?chu-de=nha-tang-le')).text.split('class="blog-grid"')[1].includes(`href="${url}"`));
+
   await call('DELETE', `/api/cms/pages/${id}`, { cookie: editor });
   assert.deepEqual(await seen(), [404, false, false]);
   assert.equal((await call('GET', url, { cookie: editor })).status, 404);
@@ -336,6 +343,27 @@ test('posts: address, page, news list, sitemap, picture and trash', async () => 
   await call('DELETE', `/api/cms/pages/${id}`, { cookie: editor });
   await call('DELETE', `/api/cms/pages/${id}`, { cookie: editor });
   assert.equal(await page(made.json.slug), undefined);
+});
+
+test('news page: topics, page numbers, old cards after new posts; a post is shown as written', () => {
+  const { newsBody, postBody } = require('../server/blog');
+  const old = '<h1>Tin tức</h1><ul class="news"><li class="card"><a href="/tin-tuc/cu/"><img src="/img/a.webp"><h2>Hướng dẫn tẩm liệm</h2></a><p>Cũ</p></li></ul><p>Cuối trang</p>';
+  const post = (i, title) => ({ slug: `tin-tuc/bai-${i}`, title, content_html: '<p>Giữ $& {{title}}</p>', meta_desc: '', featured_image: '', published_at: '2026-12-31 18:00:00' });
+  const posts = Array.from({ length: 20 }, (_, i) => post(i, `Chi phí ${i} <b>`));
+  const show = (query, list = posts) => newsBody(old, list, new URLSearchParams(query));
+  const links = (html) => html.split('class="blog-grid"')[1].match(/<h3>/g).length;
+  assert.match(show(''), /<h1>Tin tức<\/h1>[\s\S]*01\/01\/2027[\s\S]*<p>Cuối trang<\/p>/, 'the date is Vietnam time');
+  assert.ok(show('').includes('Chi phí 0 &lt;b&gt;') && !show('').includes('0 <b>'));
+  assert.deepEqual([links(show('')), links(show('trang=2')), links(show('trang=99')), links(show('trang=x')), links(show('chu-de=thu-tuc')), links(show('', []))], [9, 7, 7, 9, 1, 1]);
+  assert.ok(show('trang=2').includes('href="/tin-tuc/cu/"') && !show('trang=2').includes('class="blog-top"'));
+  assert.equal(links(show('chu-de=bao-chi', [{ ...post(1, 'Chi phí'), topic: 'bao-chi' }, post(2, 'Chi phí')])), 1, 'a chosen topic wins over the title');
+  assert.equal(newsBody('<p>x</p>', [], new URLSearchParams()), '<p>x</p>');
+  const html = postBody(posts[0], old, posts, { hotline: '0868 037 040', formTitle: 'Đăng ký', social: [] });
+  assert.ok(html.includes('<p>Giữ $& {{title}}</p>'));
+  assert.ok(!html.includes('href="/tin-tuc/bai-0/"'), 'a post does not recommend itself');
+  assert.ok(!html.includes('undefined'));
+  const related = html.split('class="post-related"')[1].split('</section>')[0];
+  assert.deepEqual([related.match(/<li>/g).length, related.includes('<img')], [5, false]);
 });
 
 test('a database from before posts gets the new columns; backups hold everything', () => {

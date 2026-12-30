@@ -8,11 +8,12 @@ let seoTimer;
 const inCodeView = () => !$('postCode').hidden;
 const postHtml = () => (inCodeView() ? $('postCode').value : $('postBody').innerHTML).replace(/(<p>(<br>|&nbsp;|\s)*<\/p>\s*)+$/, '').trim();
 const postFields = () => ({
-  title: $('postTitle').value, slug: $('postSlug').value, content_html: postHtml(), featured_image: post.featured_image,
+  title: $('postTitle').value, slug: $('postSlug').value, content_html: postHtml(), featured_image: post.featured_image, topic: $('postTopic').value,
   seo_keyword: $('postKw').value, meta_title: $('postMeta').value, meta_desc: $('postDesc').value,
 });
 const postDirty = () => Boolean(post) && JSON.stringify(postFields()) !== postSaved;
 const leavePost = () => !postDirty() || confirm('Bài viết có thay đổi chưa lưu. Bỏ các thay đổi này?');
+$('postTopic').innerHTML = `<option value=""></option>${TOPICS.map(([slug, name]) => `<option value="${slug}">${name}</option>`).join('')}`;
 window.addEventListener('beforeunload', (e) => { if (postDirty()) e.preventDefault(); });
 
 async function openPost(id) {
@@ -26,7 +27,7 @@ async function openPost(id) {
     if (!found) { toast('Không tìm thấy bài viết.', true); return switchTab('posts'); }
   }
   post = found;
-  for (const [field, key] of [['postTitle', 'title'], ['postSlug', 'slug'], ['postKw', 'seo_keyword'], ['postMeta', 'meta_title'], ['postDesc', 'meta_desc']]) $(field).value = post[key] || '';
+  for (const [field, key] of [['postTitle', 'title'], ['postSlug', 'slug'], ['postKw', 'seo_keyword'], ['postMeta', 'meta_title'], ['postDesc', 'meta_desc'], ['postTopic', 'topic']]) $(field).value = post[key] || '';
   postRange = null;
   $('postCode').value = post.content_html;
   setCodeView(false);
@@ -62,6 +63,7 @@ function showPostState() {
 const slugFromTitle = () => `tin-tuc/${toSlug($('postTitle').value) || 'ten-bai-viet'}`;
 function showPostSeo() {
   if (!post) return;
+  $('postTopic').options[0].text = `Tự động theo tiêu đề: ${topicFromTitle($('postTitle').value)[1]}`;
   const p = { ...post, ...postFields(), slug: $('postSlug').value || slugFromTitle() };
   const { score } = renderSeoPanel($('postSeo'), p);
   $('postScore').innerHTML = p.seo_keyword.trim() ? scoreBadge(score) : 'Chưa có từ khóa';

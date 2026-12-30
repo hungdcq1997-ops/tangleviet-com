@@ -13,7 +13,8 @@ const { icon } = require('./server/icon');
 const { sendMail: gmail } = require('./server/mail');
 const { speed } = require('./server/speed');
 const { readFrame } = require('./server/frame');
-const { renderPage, notFound, postBody, addPostCards, sitemap, SITE_URL } = require('./server/layout');
+const { newsBody, postBody } = require('./server/blog');
+const { renderPage, notFound, sitemap, SITE_URL } = require('./server/layout');
 
 const MAX_BODY = 15e6;
 const TYPES = {
@@ -133,11 +134,13 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
       const version = url.searchParams.has('version') && currentUser(db, req)
         && db.get('SELECT content_html FROM cms_page_versions WHERE id = ? AND slug = ?', url.searchParams.get('version'), page.slug);
       const shown = version ? { ...page, ...version } : page;
-      let body = isPost ? postBody(shown) : shown.content_html;
+      const { frame } = readFrame(db);
+      const news = isPost || slug === NEWS ? db.all("SELECT * FROM cms_pages WHERE type = 'post' AND status = 'published' ORDER BY published_at DESC, id DESC") : [];
+      let body = shown.content_html;
+      if (isPost) body = postBody(shown, db.get("SELECT content_html FROM cms_pages WHERE slug = ? AND status = 'published'", NEWS)?.content_html || '', news, frame);
       // Not in the page builder: publishing there would save the cards into the page.
-      // shortcut: the news page lists the 30 newest posts; add page numbers when there are more.
-      if (slug === NEWS && !editing) body = addPostCards(body, db.all("SELECT * FROM cms_pages WHERE type = 'post' AND status = 'published' ORDER BY published_at DESC, id DESC LIMIT 30"));
-      return send(req, res, 200, renderPage(readFrame(db).frame, {
+      else if (slug === NEWS && !editing) body = newsBody(body, news, url.searchParams);
+      return send(req, res, 200, renderPage(frame, {
         title: page.meta_title || page.title, description: page.meta_desc, path: pathname, body, editing, rev: page.rev,
         image: page.featured_image || undefined, type: isPost ? 'article' : undefined, measure: page.status === 'published' && speedModule.enabled(),
       }), 'html', { 'Content-Security-Policy': PUBLIC_CSP });
