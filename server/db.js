@@ -18,7 +18,7 @@ const SEED = [
 const SEED_VERSION = 1;
 
 // Columns added after the first version: older databases get them when they are opened.
-const ADDED_COLUMNS = [['type', "TEXT NOT NULL DEFAULT 'page'"], ['featured_image', "TEXT NOT NULL DEFAULT ''"], ['published_at', 'TEXT'], ['rev', 'INTEGER NOT NULL DEFAULT 0'], ['scheduled_at', 'TEXT']];
+const ADDED_COLUMNS = [['type', "TEXT NOT NULL DEFAULT 'page'"], ['featured_image', "TEXT NOT NULL DEFAULT ''"], ['published_at', 'TEXT'], ['rev', 'INTEGER NOT NULL DEFAULT 0'], ['scheduled_at', 'TEXT'], ['topic', "TEXT NOT NULL DEFAULT ''"]];
 
 function openDb(file, backupsDir = path.join(path.dirname(file), 'backups')) {
   const sqlite = new DatabaseSync(file);

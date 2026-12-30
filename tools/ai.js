@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
+const { TOPICS } = require('../admin/js/topics');
 
 const SITES = { local: process.env.TLV_LOCAL || 'http://localhost:8096', live: 'https://tangleviet.com' };
 const KEYS = path.join(os.homedir(), '.tlv-ai.json'); // Outside the project, so it cannot reach git.
@@ -24,6 +25,7 @@ const HELP = `node tools/ai.js <local|live> <command>
                                         redirections, image-alts, media, icon and import work the same way as in the admin
 
   Options for new, update and set: --keyword --meta-title --meta-desc --image (a picture's address)
+                                    --topic, for posts: ${TOPICS.map(([address]) => address).join(' ')}
   Options for set: --title --address --status draft|published|scheduled --at 2027-01-31T08:00+07:00
   The file holds only what goes between the menu and the footer. Scripts are removed.
   Visitors see nothing new until you publish: --publish, --status published, accept, or staff in the admin.`;
@@ -33,7 +35,7 @@ const slugOf = (address) => String(address || '').replace(/^https?:\/\/[^/]+/, '
 
 async function main() {
   const { values, positionals: [site, command, ...args] } = parseArgs({ allowPositionals: true, options: {
-    post: { type: 'boolean' }, keyword: { type: 'string' }, 'meta-title': { type: 'string' }, 'meta-desc': { type: 'string' }, image: { type: 'string' },
+    post: { type: 'boolean' }, keyword: { type: 'string' }, 'meta-title': { type: 'string' }, 'meta-desc': { type: 'string' }, image: { type: 'string' }, topic: { type: 'string' },
     title: { type: 'string' }, address: { type: 'string' }, status: { type: 'string' }, at: { type: 'string' }, publish: { type: 'boolean' }, forever: { type: 'boolean' } } });
   if (!Object.hasOwn(SITES, site || '') || !command) return console.log(HELP);
   const need = (n) => { if (args.length < n) throw new Error(`Missing arguments.\n\n${HELP}`); };
@@ -50,7 +52,7 @@ async function main() {
     if (!page) throw new Error(`No page at ${address}`);
     return (await call('GET', `pages/${page.id}`)).page;
   };
-  const extra = Object.fromEntries(Object.entries({ seo_keyword: values.keyword, meta_title: values['meta-title'], meta_desc: values['meta-desc'], featured_image: values.image }).filter(([, v]) => v !== undefined));
+  const extra = Object.fromEntries(Object.entries({ seo_keyword: values.keyword, meta_title: values['meta-title'], meta_desc: values['meta-desc'], featured_image: values.image, topic: values.topic }).filter(([, v]) => v !== undefined));
 
   if (command === 'login') {
     if (process.stdin.isTTY) process.stdout.write('Paste the key and press Enter: ');

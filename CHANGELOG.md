@@ -2,6 +2,14 @@
 
 Newest update first.
 
+## 30 December 2026: new news page, article pages and 7 topics
+
+- **News page (`/tin-tuc/`):** one large post, the newest posts beside it, topic buttons, and page numbers after 9 posts.
+- **Article pages:** topic, date and reading time on top; beside the text a photo with a call button, a contact form, the newest posts and the topics; under it 5 related posts.
+- **Topics:** staff choose one of 7 in the post editor under "Chủ đề". Without a choice it comes from words in the title. The AI console has `--topic`.
+- The news page shows once a page with the address `tin-tuc` is published.
+- **Database:** one column (`topic`) is added. The server saves a copy before that, as always.
+
 ## 30 December 2026: enquiry emails to several people
 
 - Under "Chức năng" > "Yêu cầu tư vấn", an Admin can set several To, Cc and Bcc addresses, 20 in total. Without a change, emails keep going to the Gmail account that sends them.

@@ -60,23 +60,6 @@ const orgData = (frame) => JSON.stringify({
   logo: `${SITE_URL}/img/logo.webp`, telephone: frame.hotline.replace(/[ .]/g, '').replace(/^0/, '+84'), email: frame.email, sameAs: frame.social.map(([, u]) => u).filter(Boolean),
 }).replace(/</g, '\\u003c');
 
-// Posts store only their text; the frame around it is added here.
-const postBody = (post) => `<link rel="stylesheet" href="/css/pages.css">
-<section class="lp-section"><article class="wrap article">
-<h1>${esc(post.title)}</h1>
-${post.featured_image ? `<figure><img src="${esc(post.featured_image)}" alt="${esc(post.title)}" fetchpriority="high"></figure>` : ''}
-${post.content_html}
-</article></section>`;
-const shorten = (s, max) => (s.length > max ? `${s.slice(0, max).replace(/\s+\S*$/, '')}...` : s);
-// New posts go before the cards written into the news page itself.
-function addPostCards(newsHtml, posts) {
-  const cards = posts.filter((p) => !newsHtml.includes(`href="/${p.slug}/"`)).map((p) => {
-    const text = p.meta_desc || p.content_html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-    return `<li class="card"><a href="/${p.slug}/">${p.featured_image ? `<img src="${esc(p.featured_image)}" alt="" width="900" height="600" loading="lazy">` : ''}<h2>${esc(p.title)}</h2></a><p>${esc(shorten(text, 90))}</p></li>`;
-  });
-  return newsHtml.replace(/<ul class="news">/, (m) => m + cards.join(''));
-}
-
 const builtInFooter = (f, tel) => `<footer class="site-foot"><div class="wrap">
 <div class="foot-top">
 <div class="foot-col">${footList(f.servicesTitle, 'foot-links', chevIcon, f.menu[f.servicesFrom]?.[2]?.map((entry) => entry.slice(0, 2)) || f.services)}
@@ -153,4 +136,4 @@ ${pages.map((p) => `<url><loc>${SITE_URL}${p.path}</loc><lastmod>${p.updated_at.
 </urlset>
 `;
 
-module.exports = { FRAME_CSS, renderPage, notFound, postBody, addPostCards, sitemap, SITE_URL };
+module.exports = { FRAME_CSS, renderPage, notFound, sitemap, esc, SOCIAL_ICONS, SITE_URL };

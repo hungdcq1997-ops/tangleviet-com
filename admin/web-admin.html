@@ -159,6 +159,9 @@
               <button type="button" class="link-btn" id="postHistoryBtn" onclick="openVersions(post.id)">Lịch sử chỉnh sửa</button>
               <div style="display:flex; justify-content:space-between; align-items:center;"><button type="button" class="link-btn del" id="postTrashBtn" onclick="trashPost()">Bỏ vào thùng rác</button><button type="button" class="wp-btn wp-btn-primary" id="postPublishBtn" style="margin-left:auto;" onclick="savePost('published')"></button></div>
             </div></div>
+            <div class="wp-card"><div class="wp-card-header"><label for="postTopic">Chủ đề</label></div><div class="wp-card-body post-side">
+              <select class="wp-input" id="postTopic"></select>
+            </div></div>
             <div class="wp-card"><div class="wp-card-header">SEO</div><div class="wp-card-body post-side">
               <label><strong>Từ khóa chính</strong><input class="wp-input" id="postKw" placeholder="Ví dụ: chi phí tang lễ"></label>
               <label><strong>Tiêu đề trên Google</strong><input class="wp-input" id="postMeta" placeholder="Để trống: dùng tiêu đề bài viết"></label>
@@ -284,6 +287,7 @@
 <script src="/admin/js/post-import.js"></script>
 <script src="/admin/js/site-structure.js"></script>
 <script src="/admin/js/frame-editor.js"></script>
+<script src="/admin/js/topics.js"></script>
 <script src="/admin/js/post-editor.js"></script>
 <script src="/admin/js/enquiries.js"></script>
 <script src="/admin/js/speed.js"></script>
