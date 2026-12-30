@@ -50,11 +50,39 @@ test('SITE_PASSWORD closes the whole site, admin and API included', async () => 
   } finally { delete process.env.SITE_PASSWORD; }
 });
 
+test('an Admin changes the website icon and puts the original back', async () => {
+  const png = (w, h = w) => { const b = Buffer.alloc(40, w % 251); Buffer.from('89504e470d0a1a0a', 'hex').copy(b); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+  const url = (b) => `data:image/png;base64,${b.toString('base64')}`;
+  const put = (body, cookie = admin) => call('PUT', '/api/icon', { cookie, body });
+  const get = async (src) => Buffer.from(await (await fetch(base + src)).arrayBuffer());
+  const links = async (page) => [...(await call('GET', page)).text.matchAll(/<link rel="(?:apple-touch-)?icon"[^>]* href="([^"]+)"/g)].map((m) => m[1]);
+  const [before, original] = [await links('/'), await get('/img/favicon.png')];
+  const good = { tab: url(png(192)), phone: url(png(180)) };
+  assert.equal((await call('PUT', '/api/icon', { body: good })).status, 401);
+  assert.equal((await put(good, editor)).status, 403);
+  for (const bad of [{}, { tab: good.tab }, { ...good, tab: url(png(192, 100)) }, { ...good, phone: `data:image/png;base64,${Buffer.from('<svg onload="x()"></svg><!-- long enough -->').toString('base64')}` }]) assert.equal((await put(bad)).status, 400);
+  assert.deepEqual(await links('/'), before);
+  assert.equal((await put(good)).status, 200);
+  for (const page of ['/', '/login.html', '/khong-co/']) {
+    const now = await links(page);
+    assert.ok(now.length === 2 && !now.some((l) => before.includes(l)), 'a new address, so browsers load the new icon');
+    assert.deepEqual([await get(now[0]), await get(now[1])], [png(192), png(180)]);
+  }
+  assert.equal((await call('DELETE', '/api/icon', { cookie: admin })).status, 200);
+  assert.deepEqual(await links('/'), before);
+  assert.deepEqual(await get('/img/favicon.png'), original);
+});
+
 test('visitors get the pages, redirects and a real 404', async () => {
   const home = await call('GET', '/');
   assert.equal(home.status, 200);
   assert.match(home.text, /<link rel="canonical" href="https:\/\/tangleviet\.vn\/">/);
   assert.match(home.headers.get('x-robots-tag'), /noindex/);
+  for (const { text } of [home, await call('GET', '/login.html'), await call('GET', '/web-admin.html', { cookie: admin }), await call('GET', '/ux-builder.html', { cookie: admin })]) {
+    const icons = [...text.matchAll(/<link rel="(?:apple-touch-)?icon"[^>]* href="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(icons.length, 2);
+    for (const icon of icons) assert.equal((await fetch(base + icon)).headers.get('content-type'), 'image/png', icon);
+  }
   assert.equal((await call('GET', '/goi-tang-le-tieu-chuan-39-trieu/')).status, 200);
   assert.equal((await call('GET', '/goi-tang-le-tieu-chuan-39-trieu')).headers.get('location'), '/goi-tang-le-tieu-chuan-39-trieu/');
   assert.equal((await call('GET', '/trang-chu/')).headers.get('location'), '/');
@@ -399,7 +427,7 @@ test('pictures that come with the website can be deleted from the library and br
   const del = (src) => call('DELETE', `/api/cms/media?src=${encodeURIComponent(src)}`, { cookie: editor });
   const { pages } = (await call('GET', '/api/cms/pages', { cookie: admin })).json;
   const all = await list();
-  const spare = all.find((u) => u.startsWith('/img/') && !pages.some((p) => p.content_html.includes(u)) && !/logo|favicon|nut-|bo-cong/.test(u));
+  const spare = all.find((u) => u.startsWith('/img/') && !pages.some((p) => p.content_html.includes(u)) && !/logo|icon|nut-|bo-cong/.test(u));
   const inUse = all.find((u) => u.startsWith('/img/') && pages.some((p) => p.content_html.includes(u)));
   assert.equal((await del(spare)).status, 200);
   assert.deepEqual([(await list()).includes(spare), await list('?removed=1')], [false, [spare]]);

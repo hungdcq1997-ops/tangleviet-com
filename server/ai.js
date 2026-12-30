@@ -1,8 +1,9 @@
-// Module "Khóa AI": lets the owner's AI run the website with a key instead of an account: pages, posts, pictures, menu, site map, redirects.
+// Module "Khóa AI": lets the owner's AI run the website with a key instead of an account: pages, posts, pictures, menu, site map, redirects, icon.
 // Work stays a draft or a suggestion under "Lịch sử" unless the AI sends status "published". Everything not listed here is closed to it:
 // accounts, enquiries, reports, its own key and files on this computer.
 const crypto = require('node:crypto');
 const { handleCms, cleanHtml } = require('./cms-api');
+const { icon } = require('./icon');
 const { rateLimit } = require('./rate-limit');
 
 const AI = { username: 'AI', full_name: 'AI', role: 'editor' };
@@ -16,6 +17,7 @@ function ai(db) {
   // One key at a time: a new one replaces the old, and no row means "off". Only its hash is kept.
   db.run('CREATE TABLE IF NOT EXISTS ai_key (id INTEGER PRIMARY KEY CHECK (id = 1), key_hash TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, last_used TEXT)');
   const tooMany = rateLimit(300, 10 * 60e3);
+  const iconModule = icon(db);
 
   function handleKey({ method, user, sendJson }) {
     if (!user) return sendJson(401, { error: 'Vui lòng đăng nhập.' });
@@ -40,10 +42,11 @@ function ai(db) {
     if (tooMany('ai')) return sendJson(429, { error: 'AI gửi quá nhiều yêu cầu. Hãy thử lại sau 10 phút.' });
     const [, , , resource, id] = pathname.split('/');
     const action = `${method} ${resource}${id === undefined ? '' : '/:id'}`;
-    // Only redirects need Admin rights; elsewhere those would also open files on this computer.
-    const user = resource === 'redirections' ? { ...AI, role: 'super_admin' } : AI;
+    // Only redirects and the icon need Admin rights; elsewhere those would also open files on this computer.
+    const user = ['redirections', 'icon'].includes(resource) ? { ...AI, role: 'super_admin' } : AI;
     const pass = (body) => handleCms({ ...ctx, user, pathname: pathname.replace('/api/ai/', '/api/cms/'), ...(body && { readJson: async () => body }) });
 
+    if (pathname === '/api/ai/icon') return iconModule.handle({ ...ctx, user });
     if (action === 'PUT frame' || action === 'PUT site-map') {
       const b = await ctx.readJson();
       // These replace the whole menu or map, so the AI must have read the current one.

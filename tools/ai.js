@@ -21,7 +21,7 @@ const HELP = `node tools/ai.js <local|live> <command>
   images                                list the pictures
   image <file>                          upload a picture, prints its address
   api <METHOD> <path> [file.json]       everything else. GET frame (menu, footer) and GET site-map first: PUT needs their "rev".
-                                        redirections, image-alts, media and import work the same way as in the admin
+                                        redirections, image-alts, media, icon and import work the same way as in the admin
 
   Options for new, update and set: --keyword --meta-title --meta-desc --image (a picture's address)
   Options for set: --title --address --status draft|published|scheduled --at 2027-01-31T08:00+07:00
