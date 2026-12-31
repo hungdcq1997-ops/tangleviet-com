@@ -12,6 +12,7 @@ const { htmlFiles } = require('./server/html-files');
 const { icon } = require('./server/icon');
 const { sendMail: gmail } = require('./server/mail');
 const { speed } = require('./server/speed');
+const { tracking } = require('./server/tracking');
 const { readFrame } = require('./server/frame');
 const { newsBody, postBody } = require('./server/blog');
 const { renderPage, notFound, sitemap, SITE_URL } = require('./server/layout');
@@ -21,7 +22,6 @@ const TYPES = {
   html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8',
   webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8', xml: 'application/xml; charset=utf-8',
 };
-const PUBLIC_CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 // The handoff admin screens use inline handlers and Font Awesome from cdnjs.
 const ADMIN_CSP = "default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 const ADMIN_PAGES = ['/web-admin.html', '/ux-builder.html'];
@@ -41,6 +41,7 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
   const speedModule = speed(db, HOME);
   const aiModule = ai(db);
   const iconModule = icon(db);
+  const trackingModule = tracking(db);
   const syncHtml = htmlDir ? htmlFiles(db, htmlDir) : () => {};
   // Checked every hour, made once a day. A failed copy must not take the website down.
   const runBackup = () => { try { backup(db, backupsDir, uploadsDir); } catch (e) { console.error('Sao lưu thất bại:', e); } };
@@ -101,6 +102,7 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
       if (/^\/api\/enquiries(\/|$)/.test(pathname)) return enquiryModule.handle({ ...ctx, user });
       if (pathname === '/api/speed') return speedModule.handle({ ...ctx, user });
       if (pathname === '/api/icon') return iconModule.handle({ ...ctx, user });
+      if (pathname === '/api/tracking') return trackingModule.handle({ ...ctx, user });
       if (pathname.startsWith('/api/ai/')) return aiModule.handle({ ...ctx, user });
       if (!user) return sendJson(401, { error: 'Vui lòng đăng nhập.' });
       return handleCms({ ...ctx, user });
@@ -124,6 +126,7 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
       return send(req, res, 200, sitemap(pages.map((p) => ({ ...p, path: p.slug === HOME ? '/' : `/${p.slug}/` }))), 'xml');
     }
 
+    const codes = trackingModule.codes();
     const slug = pathname.replace(/^\/|\/$/g, '');
     const page = db.get('SELECT * FROM cms_pages WHERE slug = ?', slug || HOME);
     if (page && slug !== HOME && (page.status === 'published' || (['draft', 'scheduled'].includes(page.status) && currentUser(db, req)))) {
@@ -142,15 +145,15 @@ function createServer({ dbFile, uploadsDir, backupsDir, htmlDir, sendMail = gmai
       else if (slug === NEWS && !editing) body = newsBody(body, news, url.searchParams);
       return send(req, res, 200, renderPage(frame, {
         title: page.meta_title || page.title, description: page.meta_desc, path: pathname, body, editing, rev: page.rev,
-        image: page.featured_image || undefined, type: isPost ? 'article' : undefined, measure: page.status === 'published' && speedModule.enabled(),
-      }), 'html', { 'Content-Security-Policy': PUBLIC_CSP });
+        image: page.featured_image || undefined, type: isPost ? 'article' : undefined, measure: page.status === 'published' && speedModule.enabled(), codes,
+      }), 'html', { 'Content-Security-Policy': codes.csp });
     }
     const rule = db.get('SELECT * FROM cms_redirections WHERE source_path = ? AND is_active = 1', `/${slug}/`);
     if (rule) {
       db.run('UPDATE cms_redirections SET hits = hits + 1 WHERE id = ?', rule.id);
       return redirect(rule.http_code, rule.target_url);
     }
-    return send(req, res, 404, notFound(readFrame(db).frame), 'html', { 'Content-Security-Policy': PUBLIC_CSP });
+    return send(req, res, 404, notFound(readFrame(db).frame, codes), 'html', { 'Content-Security-Policy': codes.csp });
   }
 
   const server = http.createServer((req, res) => handle(req, res).catch((e) => {

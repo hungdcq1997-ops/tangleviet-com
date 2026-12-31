@@ -84,8 +84,8 @@ ${f.about.split(/\n+/).filter(Boolean).map((p) => `<p>${esc(p).replace(/\*\*(.+?
 // The number drawn in the picture nut-goi.webp: with another hotline, a plain button takes its place.
 const CALL_PICTURE = 'tel:0868037040';
 
-// "f": the menu and footer, from frame.js.
-function renderPage(f, { title, description = '', path = null, body, image = '/img/home/goi-tieu-chuan.webp', type = 'website', rev = 0, editing = false, measure = false }) {
+// "f": the menu and footer, from frame.js. "codes": from tracking.js.
+function renderPage(f, { title, description = '', path = null, body, image = '/img/home/goi-tieu-chuan.webp', type = 'website', rev = 0, editing = false, measure = false, codes = { head: '', footer: '', nonce: '' } }) {
   const tel = `tel:${f.hotline.replace(/[ .]/g, '')}`;
   const canonical = path === null ? '' : `<link rel="canonical" href="${SITE_URL}${path}">
 <meta property="og:type" content="${type}"><meta property="og:locale" content="vi_VN"><meta property="og:site_name" content="Tang Lễ Việt">
@@ -104,7 +104,7 @@ ${canonical}
 <link rel="preload" href="/fonts/roboto-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/roboto-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css">
-${frameStyle(f.styles)}<script type="application/ld+json">${orgData(f)}</script>
+${editing ? '' : codes.head}${frameStyle(f.styles)}<script type="application/ld+json">${orgData(f)}</script>
 </head>
 <body>
 <a class="skip" href="#noi-dung">Chuyển đến nội dung</a>
@@ -119,12 +119,13 @@ ${body}
 </main>
 ${f.footerHtml || builtInFooter(f, tel)}
 <div class="floating">${tel === CALL_PICTURE ? `<a href="${tel}"><img src="/img/home/nut-goi.webp" alt="Gọi ngay 0868 037 040" width="400" height="124"></a>` : `<a class="btn float-call" href="${tel}">Gọi ${esc(f.hotline)}</a>`}<a href="https://zalo.me/1891822324530498248" rel="noopener" target="_blank"><img src="/img/home/nut-zalo-oa.webp" alt="Hỗ trợ Zalo OA" width="400" height="126"></a></div>
-${editing ? '' : `<script src="/js/site.js" defer></script>${measure ? '<script src="/js/web-vitals.js" defer></script><script src="/js/speed.js" defer></script>' : ''}`}
+${editing ? '' : ['site', ...(measure ? ['web-vitals', 'speed'] : [])].map((name) => `<script src="/js/${name}.js"${codes.nonce && ` nonce="${codes.nonce}"`} defer></script>`).join('') + (codes.footer && `\n${codes.footer}`)}
 </body>
 </html>`;
 }
 
-const notFound = (frame) => renderPage(frame, {
+const notFound = (frame, codes) => renderPage(frame, {
+  codes,
   title: 'Trang chưa sẵn sàng | Tang Lễ Việt',
   body: `<section class="ivory"><div class="wrap center"><h1>Trang này chưa sẵn sàng</h1><p>Nội dung đang được cập nhật. Quý khách cần tư vấn, vui lòng gọi <a href="tel:${esc(frame.hotline.replace(/[^\d+]/g, ''))}">${esc(frame.hotline)}</a>.</p><p><a class="btn" href="/">Về Trang chủ</a></p></div></section>`,
 });
