@@ -102,6 +102,12 @@ button.kpi-card:hover { border-color: var(--line-strong); background: #fcfcfb; }
 .dash .wp-card { margin: 0; }
 .dash .w7 { grid-column: span 7; } .dash .w5 { grid-column: span 5; }
 .card-note { color: var(--muted); font-size: 13px; font-weight: 400; }
+#trackingForm { max-width: 760px; }
+.tracking-row { margin-top: 16px; }
+.tracking-row label { display: block; margin-bottom: 6px; font-weight: 600; }
+.tracking-row small { display: block; margin-top: 6px; color: var(--muted); }
+.tracking-row textarea { min-height: 170px; font: 13px/1.6 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+.tracking-off { margin-bottom: 16px; padding: 14px 20px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
 .bars { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 190px; padding-top: 24px; list-style: none; border-bottom: 1px solid var(--line-strong); }
 .bars li { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: center; height: 100%; }
 .bars li > b { display: block; width: 100%; max-width: 24px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--bars); transform-origin: bottom; animation: rise 360ms var(--ease) both; animation-delay: calc(var(--i) * 25ms); transition: background-color var(--quick); }

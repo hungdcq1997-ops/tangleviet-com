@@ -2,6 +2,11 @@
 
 Newest update first.
 
+## 31 December 2026: tracking codes and own code
+
+- New admin screen "Mã chuyển đổi" (Admins only): IDs of Google Tag Manager, Analytics, Google Ads, Facebook Pixel and ChatGPT Pixel, and own code for `<head>` and the end of the page. It starts with the old site's `GTM-NSN6GVP5`.
+- The codes run only on the real website (`SITE_LIVE=1`), never in the admin or the page builder.
+
 ## 31 December 2026: short page numbers on the news page
 
 - The news page shows the first page, the last page and the pages around the open one, such as `1 … 14 15 16 … 31`, instead of all numbers. Phones show `1 … 15 … 31`.

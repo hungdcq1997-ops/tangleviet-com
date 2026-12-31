@@ -33,6 +33,7 @@
       <button type="button" class="wp-nav-item" data-tab="redirections" data-admin onclick="switchTab('redirections')"><span class="wp-nav-left"><i class="fa-solid fa-arrows-turn-right"></i> Chuyển hướng</span></button>
       <button type="button" class="wp-nav-item" data-tab="users" data-admin onclick="switchTab('users')"><span class="wp-nav-left"><i class="fa-solid fa-users-gear"></i> Tài khoản</span></button>
       <button type="button" class="wp-nav-item" data-tab="speed" id="speedNav" hidden onclick="switchTab('speed')"><span class="wp-nav-left"><i class="fa-solid fa-stopwatch"></i> Tốc độ website</span></button>
+      <button type="button" class="wp-nav-item" data-tab="tracking" data-admin onclick="switchTab('tracking')"><span class="wp-nav-left"><i class="fa-solid fa-code"></i> Mã chuyển đổi</span></button>
       <button type="button" class="wp-nav-item" data-tab="modules" data-admin onclick="switchTab('modules')"><span class="wp-nav-left"><i class="fa-solid fa-toggle-on"></i> Chức năng</span></button>
       <div class="side-foot">
         <button type="button" class="wp-nav-item me" title="Tài khoản của tôi" onclick="toggleWpDrawer(false); openProfile()"><span class="wp-nav-left"><span class="avatar" id="topUserInitial" aria-hidden="true"></span><span style="min-width:0;"><strong id="topUserName"></strong><small id="topUserRole"></small></span></span></button>
@@ -244,6 +245,10 @@
         <div class="wp-card" style="max-width:680px;"><div class="wp-card-header">Biểu tượng website</div><div class="wp-card-body" id="iconSettings"></div></div>
         <div class="wp-card" style="max-width:680px;"><div class="wp-card-header">Khóa AI</div><div class="wp-card-body" id="aiSettings"></div></div>
       </section>
+      <section id="sec-tracking" class="wp-section">
+        <div class="wp-page-head"><h1 class="wp-page-title">Mã chuyển đổi</h1></div>
+        <form id="trackingForm" onsubmit="event.preventDefault(); saveTracking(this)"></form>
+      </section>
       <section id="sec-users" class="wp-section">
         <div class="wp-page-head">
           <h1 class="wp-page-title">Tài khoản nhân viên</h1>
@@ -293,6 +298,7 @@
 <script src="/admin/js/speed.js"></script>
 <script src="/admin/js/ai-key.js"></script>
 <script src="/admin/js/icon.js"></script>
+<script src="/admin/js/tracking.js"></script>
 </body>
 </html>
 
