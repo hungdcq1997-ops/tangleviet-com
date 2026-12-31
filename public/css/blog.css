@@ -35,10 +35,16 @@ main .lp-section :is(.blog, .post-side, .post-related, .post-icons) li a { color
 .blog-grid h3 { margin: 10px 8px 0; color: var(--navy); font-size: 18px; line-height: 1.4; }
 .blog-grid p { margin: 8px 8px 0; font-size: 15px; }
 .blog-grid p.blog-meta { margin-top: 12px; font-size: 13.5px; }
-.blog-pager { display: flex; justify-content: center; gap: 8px; margin-top: 32px; padding-top: 24px; border-top: 1px solid #e0dcd5; }
+.blog-pager { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 32px; padding-top: 24px; border-top: 1px solid #e0dcd5; }
 .blog-pager a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
 .blog-pager a:hover { background: var(--sand); }
 .lp-section .blog-pager a[aria-current] { background: var(--navy); color: #fff; }
+.blog-pager .gap { align-self: center; width: 20px; text-align: center; }
+@media (max-width: 640px) {
+  .blog-pager { gap: 4px; }
+  .blog-pager a { width: 40px; height: 40px; }
+  .blog-pager li:has(.near) { display: none; }
+}
 
 /* Post */
 .post { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 48px; align-items: start; }

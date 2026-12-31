@@ -306,6 +306,16 @@ test('earlier versions can be put back, also after the address changed', async (
   assert.equal((await call('GET', `/api/cms/versions/${id}`, { cookie: editor })).json.versions[0].start, 'thứ hai');
 });
 
+test('news list: page numbers stay short', () => {
+  const { newsBody } = require('../server/blog');
+  const numbers = (count, page) => {
+    const posts = Array.from({ length: count * 9 + 5 }, (_, i) => ({ slug: `tin-tuc/b${i}`, title: `Bài ${i}`, content_html: '<p>x</p>', meta_desc: '', featured_image: '', topic: '', updated_at: '2026-12-31 00:00:00' }));
+    return (/<ul class="blog-pager">(.*?)<\/ul>/.exec(newsBody('<ul class="news"></ul>', posts, new URLSearchParams({ trang: page })))?.[1] || '').replace(/<[^>]+>/g, ' ').trim().replace(/\s+/g, ' ');
+  };
+  assert.deepEqual([numbers(1, 1), numbers(3, 2), numbers(31, 1), numbers(31, 3), numbers(31, 15), numbers(31, 31)],
+    ['', '← 1 2 3 →', '1 2 … 31 →', '← 1 2 3 4 … 31 →', '← 1 … 14 15 16 … 31 →', '← 1 … 30 31']);
+});
+
 test('posts: address, page, news list, sitemap, picture and trash', async () => {
   const png = Buffer.from('89504e470d0a1a0a', 'hex').toString('base64');
   const { url: image, name } = (await call('POST', '/api/cms/media', { cookie: editor, body: { filename: 'bia.png', dataUrl: `data:image/png;base64,${png}` } })).json;

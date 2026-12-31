@@ -2,6 +2,10 @@
 
 Newest update first.
 
+## 31 December 2026: short page numbers on the news page
+
+- The news page shows the first page, the last page and the pages around the open one, such as `1 … 14 15 16 … 31`, instead of all numbers. Phones show `1 … 15 … 31`.
+
 ## 30 December 2026: new company details in the footer
 
 - The footer names CÔNG TY CỔ PHẦN DỊCH VỤ TANG LỄ BLACKSTONES and its business registration. The Bộ Công Thương logo and the copyright line are gone.

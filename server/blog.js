@@ -53,13 +53,18 @@ function newsBody(newsHtml, posts, query) {
   const page = Math.min(pages, Math.max(1, Math.trunc(Number(query.get('trang'))) || 1));
   const [first, ...latest] = all.slice(0, TOP);
   const link = (n, label, attrs = '') => `<li><a href="${NEWS_URL}?${topic ? `chu-de=${topic[0]}&amp;` : ''}trang=${n}#bai-viet"${attrs}>${label}</a></li>`;
+  // First, last and the pages around this one. With a gap on both sides, phones have no room for the neighbours.
+  const shown = [...new Set([1, page - 1, page, page + 1, pages])].filter((n) => n > 0 && n <= pages);
+  const isNear = (n) => page > 3 && page < pages - 2 && Math.abs(n - page) === 1;
+  const numbers = shown.map((n, i) => (i && n - shown[i - 1] > 1 ? '<li class="gap" aria-hidden="true">…</li>' : '')
+    + link(n, n, n === page ? ' aria-current="page"' : isNear(n) ? ' class="near"' : '')).join('');
   const html = view('tin-tuc', {
     top: topic || page > 1 ? '' : `<div class="blog-top"><article class="blog-first"><a href="${first.url}">${picture(first, false)}<div>${chip(first)}<h2>${first.title}</h2><p>${first.text}</p>${metaLine(first)}</div></a></article>
 ${latest.length ? `<section><h2>Bài viết mới</h2><ul class="blog-latest">${latest.map(small).join('')}</ul></section>` : ''}</div>`,
     heading: topic ? topic[1] : 'Tất cả bài viết',
     topics: [`<li><a href="${NEWS_URL}#bai-viet"${topic ? '' : ' aria-current="true"'}>Tất cả</a></li>`, ...usedTopics(all).map((t) => `<li><a href="${topicUrl(t)}#bai-viet"${t === topic ? ' aria-current="true"' : ''}>${t[1]}</a></li>`)].join(''),
     cards: list.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(card).join(''),
-    pager: pages < 2 ? '' : `<nav aria-label="Trang"><ul class="blog-pager">${page > 1 ? link(page - 1, '←', ' aria-label="Trang trước"') : ''}${Array.from({ length: pages }, (_, i) => link(i + 1, i + 1, i + 1 === page ? ' aria-current="page"' : '')).join('')}${page < pages ? link(page + 1, '→', ' aria-label="Trang sau"') : ''}</ul></nav>`,
+    pager: pages < 2 ? '' : `<nav aria-label="Trang"><ul class="blog-pager">${page > 1 ? link(page - 1, '←', ' aria-label="Trang trước"') : ''}${numbers}${page < pages ? link(page + 1, '→', ' aria-label="Trang sau"') : ''}</ul></nav>`,
   });
   return newsHtml.replace(LIST, () => html);
 }
