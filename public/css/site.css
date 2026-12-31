@@ -273,7 +273,7 @@ html:not(.ux-editing) .ux-hidden { display: none !important; }
 @media (max-width: 1180px) {
   .menu-btn { display: block; }
   .site-head > .wrap { justify-content: space-between; gap: 12px; }
-  .site-head nav { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100vh - 80px); overflow: auto; padding: 8px 20px 24px; background: #fff; box-shadow: 0 8px 24px rgb(4 32 55 / .18); display: none; }
+  .site-head nav { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100vh - 80px); max-height: calc(100dvh - 84px); overflow: auto; overscroll-behavior: contain; padding: 8px 20px 48px; background: #fff; box-shadow: 0 8px 24px rgb(4 32 55 / .18); display: none; }
   .site-head nav.open { display: block; }
   .site-head nav > ul { display: block; }
   .site-head nav li ul { position: static; padding: 0 0 8px; box-shadow: none; visibility: visible; opacity: 1; }
